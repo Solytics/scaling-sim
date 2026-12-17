@@ -45,12 +45,12 @@ Each finding carries its source and the criticism of it.
 | `src/rng.rs` | SplitMix64 generator; same seed, same run |
 | `src/export.rs` | CSV writers |
 | `src/main.rs` | CLI: `growth`, `cycles`, `wbe`, `city` |
-| `tests/` | model, CLI, export, report and source tests (`reports.rs` checks anchors and chunks, `sources.rs` checks the TSV and DOIs) |
+| `tests/` | model, CLI, export, report and source tests (`reports.rs` checks anchors and chunks, `sources.rs` checks the TSV and that every reference has a DOI or URL) |
 | `analysis/organisms.qmd`, `analysis/en/organisms.qmd` | organisms report: WBE model against three datasets |
 | `analysis/growth.qmd`, `analysis/en/growth.qmd` | growth report: plateau, singularity, cycles |
 | `analysis/cities.qmd`, `analysis/en/cities.qmd` | cities report: interaction model against OECD, German and US data; code in `analysis/R/cities.R` |
 | `analysis/R/` | report code, one `## ---- label` section per chunk; `common.R` holds the language helpers |
-| `analysis/references.bib` | bibliography, every entry verified against Crossref |
+| `analysis/references.bib` | bibliography: papers verified at doi.org (Crossref or DataCite); datasets without a DOI as `@misc` with `url` and `urldate` |
 | `analysis/sources.tsv` | datasets: id, file, url, licence, bib key, download date, sha256 |
 | `analysis/partials/` | MathJax and legal footer for the reports |
 | `docs/superpowers/` | design and plans |
@@ -110,7 +110,7 @@ Exponents β from log-log fits, 95 % CI, country fixed effects for the OECD data
 | German FUAs GDP 2020 (54) | 1.069 | 0.997–1.140 |
 
 - The OECD GDP interval excludes 1 and 7/6. Patents are steeper and less certain. Built-up area holds 5/6 but not 2/3.
-- In the same year (2020) the Kreise and FUA intervals both hold 1. In 2024 the Kreise interval excludes 1. The year matters here, not the delineation.
+- German Kreise, every complete year 2000–2024: β stays between 1.04 and 1.06. The CI's lower bound sits at 0.99–1.00 every year; the CI holds 1 in 21 of 25 years. The data cannot separate the German exponent from 1. Neither the year nor the delineation moves it noticeably: in 2020 Kreise and FUAs show no detectable difference, and they differ in coverage too (Kreise include rural Germany, FUAs only cities).
 - Leitão et al. 2016: with fluctuations that grow with size (δ near 1.5 to 1.9), the ML fits move a little. Only the roads δ interval excludes 2.
 - Shalizi 2011: population explains about 25 % of the variance in GDP per head (R²).
 
@@ -121,4 +121,4 @@ Code lives in `analysis/R/<report>.R` and is read with `knitr::read_chunk`. The 
 - Change German and English together. `tests/reports.rs` checks anchors and chunks.
 - Every number in the prose comes from inline R.
 - Typed qualitative claims are guarded by `stopifnot`, so a data change fails the render.
-- Cite with `[@key]` from `analysis/references.bib`; add only references verified against Crossref. `tests/sources.rs` requires a DOI per entry.
+- Cite with `[@key]` from `analysis/references.bib`. Add a reference only after resolving its DOI at doi.org (Crossref or DataCite); a dataset without a DOI gets an `@misc` entry with `url` and `urldate`. `tests/sources.rs` requires a DOI or URL per entry.

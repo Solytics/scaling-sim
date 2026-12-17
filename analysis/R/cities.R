@@ -202,6 +202,14 @@ country_list <- \(ind) paste(oecd_countries$country[oecd_countries$indicator == 
 us <- list(gdp = fit(us_gdp), roads = fit(us_roads))
 kreis_fit <- fit(kreise)
 kreis_same <- fit(kreise_fua_year)  # Kreise in the FUA year
+# Every year in which all Kreise have values: does the exponent move with the year?
+kreis_years <- kreise_all |>
+  filter(all(usable(pick(x, y))), .by = year) |>
+  nest(.by = year) |>
+  mutate(f = map(data, fit)) |>
+  unnest(f) |>
+  select(-data)
+kreis_holds <- sum(covers(kreis_years, 1))  # years whose CI holds 1
 fua_de <- oc("gdp", "DE")
 
 # Leitão et al. (2016): y log-normal with E[y] = A x^β and Var[y] = γ E[y]^δ, by maximum likelihood.
@@ -218,7 +226,8 @@ leitao <- \(d) {
   opt <- \(p, f) optim(optim(p, f)$par, f, method = "BFGS", hessian = TRUE, control = list(maxit = 1000))
   free <- opt(start, \(p) leitao_nll(p, x, y))
   one <- opt(start[-2], \(p) leitao_nll(p, x, y, beta = 1))
-  stopifnot(free$convergence == 0, one$convergence == 0)
+  stopifnot(free$convergence == 0, one$convergence == 0,
+            free$value <= one$value + 1e-6)  # the free fit nests β = 1, so it cannot fit worse
   se <- sqrt(diag(solve(free$hessian)))
   z <- qnorm(0.975)
   n <- nrow(d)
@@ -235,7 +244,8 @@ leitao_fits <- bind_rows(
   leitao(us_gdp) |> mutate(id = "us_gdp", label = paste(tr("USA, BIP", "USA, GDP"), us_year)),
   leitao(us_roads) |> mutate(id = "us_roads", label = tr("USA, Straßenmeilen", "USA, road miles")),
   leitao(oecd_us_patents) |> mutate(id = "us_patents",
-                                    label = paste0(tr("USA, Patente ", "USA, patents "), oecd_year[["patents"]])),
+                                    label = paste0(tr("USA, Patente ", "USA, patents "), oecd_year[["patents"]],
+                                                  tr(" (OECD-FUAs)", " (OECD FUAs)"))),
   leitao(kreise) |> mutate(id = "kreise", label = paste0(tr("Kreise, BIP ", "Kreise, GDP "), kreis_year))
 )
 lf <- \(id) leitao_fits[leitao_fits$id == id, ]
@@ -290,22 +300,27 @@ stopifnot(
   # infrastructure: built-up area below 1, its CI holds 5/6 but not 2/3; roads below 1
   oecd_fe$area$hi < 1, !covers(oecd_fe$area, 2 / 3), covers(oecd_fe$area, 5 / 6),
   us$roads$hi < 1, us$gdp$lo > 1,
-  # delineation, same year: the two German intervals overlap, differ little, both hold 1, both below 7/6
-  kreis_same$lo < fua_de$hi, fua_de$lo < kreis_same$hi,
-  abs(kreis_same$slope - fua_de$slope) < 0.05,
-  covers(kreis_same, 1), covers(fua_de, 1),
+  # delineation, same year: each German interval holds the other's estimate (no detectable difference),
+  # both below 7/6
+  covers(kreis_same, fua_de$slope), covers(fua_de, kreis_same$slope),
   kreis_same$hi < 7 / 6, fua_de$hi < 7 / 6,
-  !covers(kreis_fit, 1),                            # the latest Kreis year excludes 1: a year effect
+  # year: over 20+ complete Kreis years the slope stays above 1 and moves little; every CI's lower
+  # bound sits at the edge of 1, and at least one year's CI holds 1
+  nrow(kreis_years) >= 20, all(kreis_years$slope > 1), diff(range(kreis_years$slope)) < 0.03,
+  all(abs(kreis_years$lo - 1) < 0.02), kreis_holds > 0,
   lf("us_patents")$slope < lf("us_patents")$ols,    # ML lowers the US patent exponent
   lf("kreise")$lo > 1,                              # Kreise: ML interval just above 1
   # Leitão: ΔBIC favours β ≠ 1 for the three US sets, not for the Kreise
   all(leitao_fits$dbic[leitao_fits$id != "kreise"] > 0), lf("kreise")$dbic < 2,
   all(oecd_countries$hi[oecd_countries$indicator == "area"] < 1),  # every country's area CI below 1
   width(oecd_fe$patents) > width(oecd_fe$gdp),     # patents: wider interval than GDP
-  us$roads$hi < net_pred, oecd_fe$gdp$lo > int_pred,  # measured α: roads below, GDP above the model
+  # measured α: roads below the model, GDP slightly above (α_obs has its own error, so only "slightly")
+  us$roads$hi < net_pred, oecd_fe$gdp$slope > int_pred, oecd_fe$gdp$slope - int_pred < 0.05,
   all(leitao_fits$delta < 2),                      # point estimates below 2 ...
   lf("us_roads")$delta_hi < 2,                     # ... but only the roads' interval excludes 2
   all(leitao_fits$delta_hi[leitao_fits$id != "us_roads"] >= 2),
+  # the prose lists the countries whose CI holds 1: the list must not be empty
+  length(holds_one("gdp")) > 0, length(holds_one("patents")) > 0,
   # Shalizi: population explains a minority of the spread in GDP per head
   shalizi_r2 < 0.5
 )

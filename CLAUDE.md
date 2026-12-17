@@ -23,7 +23,7 @@ Geoffrey West's scaling theory (organisms, cities, companies) as simulation plus
 - `analysis/R/growth.R` repeats the `make sim` parameters a, c and m0. Change both together, or the report describes other runs than the CSVs hold.
 - Report code lives in `analysis/R/<report>.R`, read with `knitr::read_chunk`; the `.qmd` files hold prose and empty labelled chunks only. Change German and English together; `tests/reports.rs` checks anchors and chunks.
 - Every number in the prose comes from inline R. Typed qualitative claims sit behind `stopifnot`, so a data change fails the render instead of printing a false sentence.
-- Cite only Crossref-verified keys; `tests/sources.rs` requires a DOI per entry.
+- Add a reference only after resolving its DOI at doi.org (Crossref or DataCite). A dataset without a DOI gets `@misc` with `url` and `urldate`. `tests/sources.rs` checks only that each entry has a `doi` or `url`, not that it is real. Why: unverified citations slip into reports.
 - Reports load MathJax from `/mathjax`, which plan 4's web build provides (no CDN). Opened outside the site they show TeX source until then.
 - OECD FUA ids differ between datasets: DBnomics `OECD/DSD_FUA_DEMO@DF_AGE_SEX` (demography, not fetched) numbers US FUAs `USA001F`; economy, patents and land data use `USA01F`. A naive join gave β = 0.21. Join only within the fetched datasets. Population comes from GDP ÷ GDP per head. `cities.R` guards that one id names one city in every file.
 - A DBnomics page holds at most 1000 series, hence the two area files (`oecd_area1`, `oecd_area2`).

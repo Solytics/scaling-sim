@@ -40,6 +40,15 @@ fn rng_is_deterministic_and_uniform() {
 }
 
 #[test]
+fn rng_matches_splitmix64_reference() {
+    // Reference values from an independent SplitMix64 (Vigna's constants), seed 0.
+    let mut r = SplitMix64::new(0);
+    assert_eq!(r.next_u64(), 0xE220A8397B1DCDAF);
+    assert_eq!(r.next_u64(), 0x6E789E6AA1B965F4);
+    assert_eq!(r.next_u64(), 0x06C45D188009454F);
+}
+
+#[test]
 fn settle_fills_disc() {
     let mut rng = SplitMix64::new(3);
     let pts = settle(1000, 0.5, &mut rng);

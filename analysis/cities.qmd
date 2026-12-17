@@ -49,8 +49,9 @@ Exponenten aus einem Modell ab, in dem Menschen sich im Raum begegnen.
 **Die Antwort.** Die Richtung bestätigt sich, die genaue Zahl nicht. Über
 `r n_countries[["gdp"]]` OECD-Länder hinweg, jedes Land mit eigenem Niveau, wächst das BIP mit
 **`r est(oecd_fe$gdp)`**, Patente mit **`r est(oecd_fe$patents)`**, die bebaute Fläche mit
-**`r est(oecd_fe$area)`**. Doch einzelne Länder weichen ab. In Deutschland liegen Kreise und
-FUAs im selben Jahr beide nahe 1, und beide Intervalle enthalten die 1. Und mit einem anderen
+**`r est(oecd_fe$area)`**. Doch einzelne Länder weichen ab. In Deutschland liegt der Exponent
+seit `r nrow(kreis_years)` Jahren nahe `r fmt(median(kreis_years$slope))`, sein Intervall am Rand
+der 1: Von linearem Wachstum können ihn diese Daten nicht unterscheiden. Und mit einem anderen
 Modell für die Streuung passt für die deutschen Kreise ein lineares Gesetz ebenso gut.
 
 **Was du siehst.** Erst das Modell und was unsere Simulation davon zeigen kann, dann die
@@ -227,7 +228,7 @@ Infrastruktur als den Raum, in dem sich Menschen bewegen. Oder die Annahme
 $A \propto N^{2/3}$ stimmt für diese Städte nicht. Setzt man den gemessenen Wert
 $\alpha = `r fmt(alpha_obs)`$ ins Modell ein, erwartet es für das Netz
 `r fmt(net_pred)` und für die Begegnungen `r fmt(int_pred)`. Die US-Straßen liegen mit
-`r fmt(us$roads$slope)` darunter, das BIP der OECD-FUAs mit `r fmt(oecd_fe$gdp$slope)` darüber.
+`r fmt(us$roads$slope)` darunter, das BIP der OECD-FUAs mit `r fmt(oecd_fe$gdp$slope)` knapp darüber.
 Unsere Daten entscheiden nicht zwischen den Lesarten. Auch 0,85 ist deshalb kein fester Wert.
 
 ## Die Abgrenzung {#delineation}
@@ -235,13 +236,15 @@ Unsere Daten entscheiden nicht zwischen den Lesarten. Auch 0,85 ist deshalb kein
 **Warum das wichtig ist.** @arcaute2015 zeigen für England und Wales: Je nachdem, wie man die
 Grenzen der Städte zieht, ändern sich die Exponenten, bis hin zu linearem Wachstum.
 @altmann2020 erklärt das mit Begegnungen, die über Stadtgrenzen hinweg reichen. Wir
-vergleichen zwei Abgrenzungen derselben deutschen Städte.
+vergleichen zwei Arten, Deutschland in Einheiten zu teilen.
 
 **Die Daten.** Die `r num(nrow(kreise_fua_year))` Kreise und kreisfreien Städte, mit BIP und
 Einwohnern von den Statistischen Ämtern [@vgrdl2025]. Berlin und Hamburg sind Land und Kreis
 zugleich; wir zählen sie mit. Dagegen die `r nrow(de_fuas)` deutschen FUAs der OECD. Beide
-vergleichen wir im selben Jahr, `r oecd_year[["gdp"]]`, damit nur die Abgrenzung sich
-unterscheidet. Kreise sind Verwaltung: München-Stadt und Landkreis München sind zwei Kreise,
+vergleichen wir im selben Jahr, `r oecd_year[["gdp"]]`, damit sich das Jahr nicht unterscheidet.
+Zwei Dinge unterscheiden sich trotzdem: die Grenzen und die Abdeckung. Die Kreise decken ganz
+Deutschland ab, das Land eingeschlossen; die FUAs nur die Städte und ihr Pendlerumland. Kreise
+sind Verwaltung: München-Stadt und Landkreis München sind zwei Kreise,
 aber ein FUA. Die Kreise reichen von `r num(round(min(kreise_fua_year$x), -3))` bis
 `r num(round(max(kreise_fua_year$x), -3))` Einwohnern, die FUAs
 von `r num(round(min(de_fuas$x), -3))` bis `r num(round(max(de_fuas$x), -3))`.
@@ -258,13 +261,20 @@ von `r num(round(min(de_fuas$x), -3))` bis `r num(round(max(de_fuas$x), -3))`.
 - **Kreise `r oecd_year[["gdp"]]`:** $\beta$ = `r est(kreis_same, 3)`. `r verdict(kreis_same, 7 / 6, "7/6")`
 - **FUAs `r oecd_year[["gdp"]]`:** $\beta$ = `r est(fua_de, 3)`. `r verdict(fua_de, 7 / 6, "7/6")`
 
-Die beiden Intervalle überlappen; in Deutschland verschiebt die Abgrenzung den Exponenten
-wenig. Beide liegen nahe an 1 und unter $\tfrac76$. Die Währung unterscheidet sich (Euro gegen
+Jedes Intervall enthält den Schätzwert des anderen. Beide Intervalle sind breit, die Daten
+zeigen also keinen erkennbaren Unterschied zwischen den beiden Einteilungen; dass es keinen
+gibt, beweist das nicht. Beide liegen nahe an 1 und unter $\tfrac76$. Die Währung unterscheidet sich (Euro gegen
 Dollar zu Kaufkraftparitäten); den Exponenten ändert die Einheit nicht.
 
-**Das Jahr zählt.** Im letzten Jahr, für das alle Kreise Werte haben, `r kreis_year`, ergeben
-die Kreise $\beta$ = `r est(kreis_fit, 3)`. `r verdict(kreis_fit, 7 / 6, "7/6")` Wenige
-Jahre verschieben das Intervall also über die 1 hinweg; die Abgrenzung tut das hier nicht.
+**Zählt das Jahr?** Wir schätzen die Kreise für jedes Jahr, in dem alle Kreise Werte haben,
+`r min(kreis_years$year)`–`r max(kreis_years$year)`, `r nrow(kreis_years)` Jahre. Der Exponent reicht von
+`r fmt(min(kreis_years$slope), 3)` bis `r fmt(max(kreis_years$slope), 3)`. Die untere Grenze
+seines Intervalls liegt zwischen `r fmt(min(kreis_years$lo), 3)` und
+`r fmt(max(kreis_years$lo), 3)`, also genau an der 1: In `r kreis_holds` der
+`r nrow(kreis_years)` Jahre enthält das Intervall die 1. Im letzten Jahr, `r kreis_year`, ist
+$\beta$ = `r est(kreis_fit, 3)`. Der deutsche Exponent liegt also seit `r nrow(kreis_years)`
+Jahren nahe `r fmt(median(kreis_years$slope))`, am Rand der 1. Von linearem Wachstum können ihn
+diese Daten nicht unterscheiden. Weder das Jahr noch die Abgrenzung verschiebt ihn merklich.
 
 ## Die Streuung {#fluctuations}
 
@@ -333,11 +343,14 @@ Stadt hat. Shalizi argumentiert, dass solche Daten auch zu Modellen ohne Skaleng
 - USA `r us_year`: BIP `r est(us$gdp)`, Straßen `r est(us$roads)`.
 - Das Intervall der bebauten Fläche enthält $\tfrac56$, nicht $\tfrac23$: Sie wächst wie das
   Netz des Modells, nicht wie seine Fläche.
-- Deutschland `r oecd_year[["gdp"]]`: Kreise `r est(kreis_same, 3)`, FUAs `r est(fua_de, 3)`;
-  Kreise `r kreis_year`: `r est(kreis_fit, 3)`. Ob die 1 im Intervall liegt, hängt hier am Jahr,
-  nicht an der Abgrenzung.
-- Mit Leitãos Modell für die Streuung bleibt $\beta \ne 1$ für die US-Daten, für die deutschen
-  Kreise nicht.
+- Deutschland `r oecd_year[["gdp"]]`: Kreise `r est(kreis_same, 3)`, FUAs `r est(fua_de, 3)`,
+  kein erkennbarer Unterschied. Kreise `r min(kreis_years$year)`–`r max(kreis_years$year)`: $\beta$ zwischen
+  `r fmt(min(kreis_years$slope), 3)` und `r fmt(max(kreis_years$slope), 3)`, das Intervall
+  enthält die 1 in `r kreis_holds` von `r nrow(kreis_years)` Jahren. Die Daten können den
+  deutschen Exponenten nicht von 1 unterscheiden; weder das Jahr noch die Abgrenzung verschiebt
+  ihn merklich.
+- Mit Leitãos Modell für die Streuung spricht das BIC für die drei US-Datensätze für
+  $\beta \ne 1$, für die deutschen Kreise nicht.
 - Die Einwohnerzahl erklärt `r pct(shalizi_r2)` der Unterschiede im BIP je Kopf der USA `r shalizi_year`.
 - Keiner der Werte 1,15 und 0,85 ist damit bestätigt. Sie beschreiben eine Richtung, keine
   Konstante.
