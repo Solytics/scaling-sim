@@ -44,7 +44,7 @@ m_cap <- last(blowup$m)
 t_cap <- last(blowup$t)
 
 # Cycles: mean ratio of successive durations against the exact factor 10^(−¼).
-factor <- 10
+factor <- round(cycles$m_start[2] / cycles$m_start[1])  # set by `make sim --factor`
 ratios <- cycles$duration[-1] / head(cycles$duration, -1)
 ratio <- mean(ratios)
 ratio_exact <- factor^(1 - b_high)

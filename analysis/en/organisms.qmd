@@ -9,7 +9,7 @@ format:
     embed-resources: true
     html-math-method:
       method: mathjax
-      url: /mathjax/tex-chtml-full.js  # self-hosted (make web), no CDN
+      url: /mathjax/tex-chtml-full.js  # self-hosted by Plan 4's web build, no CDN
     include-in-header: ../partials/mathjax.html
     include-after-body: ../partials/legal.en.html
     toc: true
@@ -197,9 +197,10 @@ all `r num(f("pooled")$n)` species together, including those of the dropped clas
 ```
 
 **What this means.** Together we get $b$ = `r est(f("pooled"))`, steeper than any single class.
-The reason: the warm-blooded classes (mammals, birds) are also the heavy ones, and at the same
-mass they use more energy than cold-blooded animals; in the plot the reptiles lie well below
-them. So the common line mainly connects *classes*, not animals within a class. An exponent
+The reason: the light classes (insects, arachnids) are cold-blooded and sit far below the
+vertebrates; their mean mass is at least `r num(round(light_gap, -1))` times smaller, and they use
+little energy. So the common line mainly connects these light animals with the heavier
+vertebrates, that is *classes*, not animals within a class. An exponent
 across all animals is therefore no test of $\tfrac34$.
 
 ## ⅔ or ¾? {#two-thirds}
@@ -290,8 +291,9 @@ range.
 ## Findings
 
 - The network model reaches $\tfrac34$ only as a limit. Over about `r fmt(decades, 1)` orders of
-  magnitude in mass, one measures `r fmt(apparent_small[["rate"]])` to
-  `r fmt(apparent_large[["rate"]])` in it, depending on position.
+  magnitude in mass, the tree without Poiseuille levels gives `r fmt(apparent_small[["rate"]])` to
+  `r fmt(apparent_large[["rate"]])`, depending on position; with Poiseuille levels the local
+  exponent rises up to `r fmt(overshoot)`.
 - Mammals: Savage `r est(f("savage"))`, AnimalTraits `r est(f("traits_Mammalia"))`.
 - The Savage mammals are curved: $c_2$ = `r est(quad_term, 3)`.
 - Per animal class the exponents range from `r fmt(min(per_class$slope))` to

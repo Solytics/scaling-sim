@@ -9,7 +9,7 @@ format:
     embed-resources: true
     html-math-method:
       method: mathjax
-      url: /mathjax/tex-chtml-full.js  # self-hosted (make web), no CDN
+      url: /mathjax/tex-chtml-full.js  # self-hosted by Plan 4's web build, no CDN
     include-in-header: partials/mathjax.html
     include-after-body: partials/legal.de.html
     toc: true
@@ -199,10 +199,10 @@ ausgelassenen Klassen.
 ```
 
 **Was das heißt.** Zusammen ergibt sich $b$ = `r est(f("pooled"))`, steiler als jede einzelne
-Klasse. Der Grund: Die warmblütigen Klassen (Säugetiere, Vögel) sind zugleich die
-schweren, und sie verbrauchen bei gleicher Masse mehr Energie als wechselwarme Tiere; im Bild
-liegen die Reptilien deutlich unter ihnen. Die gemeinsame Gerade verbindet also
-vor allem *Klassen*, nicht Tiere innerhalb einer Klasse. Ein Exponent über alle Tiere hinweg
+Klasse. Der Grund: Die leichten Klassen (Insekten, Spinnentiere) sind wechselwarm und liegen
+weit unter den Wirbeltieren; ihre mittlere Masse ist mindestens `r num(round(light_gap, -1))`-mal
+kleiner, und sie verbrauchen wenig Energie. Die gemeinsame Gerade verbindet also vor allem diese
+leichten Tiere mit den schwereren Wirbeltieren, also *Klassen*, nicht Tiere innerhalb einer Klasse. Ein Exponent über alle Tiere hinweg
 taugt deshalb nicht als Test für $\tfrac34$.
 
 ## ⅔ oder ¾? {#two-thirds}
@@ -294,8 +294,9 @@ Sie zeigen, dass der Exponent von Datensatz, Tierklasse und Massenbereich abhän
 ## Befund
 
 - Das Netzwerk-Modell erreicht $\tfrac34$ nur als Grenzwert. Über etwa `r fmt(decades, 1)`
-  Zehnerpotenzen Masse misst man darin je nach Lage `r fmt(apparent_small[["rate"]])` bis
-  `r fmt(apparent_large[["rate"]])`.
+  Zehnerpotenzen Masse misst man im Baum ohne Poiseuille-Ebenen je nach Lage
+  `r fmt(apparent_small[["rate"]])` bis `r fmt(apparent_large[["rate"]])`; mit Poiseuille-Ebenen
+  steigt der lokale Exponent bis `r fmt(overshoot)`.
 - Säugetiere: Savage `r est(f("savage"))`, AnimalTraits `r est(f("traits_Mammalia"))`.
 - Die Savage-Säugetiere sind gekrümmt: $c_2$ = `r est(quad_term, 3)`.
 - Je Tierklasse liegen die Exponenten zwischen `r fmt(min(per_class$slope))` und

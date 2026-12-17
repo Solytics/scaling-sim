@@ -10,15 +10,16 @@ image:
 test:
 	$(RUN) cargo test --release
 
-# Headless runs; findings come from these CSVs, analysed in R.
+# Headless runs; findings come from these CSVs, analysed in R. Old CSVs go first: R globs both dirs.
 sim:
+	rm -rf data/growth data/organisms
 	$(RUN) sh -c 'cargo build -q --release \
 	  && B=/target/release/scaling_sim \
 	  && $$B growth --a 1 --b 0.75 --c 0.1 --m0 1 --dt 1e-3 --t-max 400 --every 100 --out data/growth/b0.75.csv \
 	  && $$B growth --a 1 --b 1 --c 0.5 --m0 1 --dt 1e-3 --t-max 20 --every 100 --out data/growth/b1.csv \
 	  && $$B growth --a 1 --b 1.25 --c 0 --m0 1 --dt 1e-3 --t-max 10 --m-cap 1e12 --every 100 --out data/growth/b1.25.csv \
 	  && $$B cycles --a 1 --b 1.25 --m0 1 --factor 10 --count 8 --out data/growth/cycles.csv \
-	  && for p in 0 4 8; do $$B wbe --branching 2 --poiseuille $$p --max-levels 60 --out data/organisms/wbe_n2_p$$p.csv; done \
+	  && for p in 0 4 8; do $$B wbe --branching 2 --poiseuille $$p --max-levels 60 --out data/organisms/wbe_n2_p$$p.csv || exit 1; done \
 	  && $$B wbe --branching 3 --poiseuille 0 --max-levels 60 --out data/organisms/wbe_n3_p0.csv'
 
 # Downloads every row of analysis/sources.tsv to data/raw/ (host: curl, sha256sum) and checks its hash.
@@ -26,17 +27,19 @@ sim:
 # AnAge serves only its latest release. A CRAN 404 means the tarball moved to .../src/contrib/Archive/asbio/.
 # Dryad rows need an API token; it is fetched only when the TSV has a datadryad.org URL.
 data:
-	@set -e; mkdir -p data/raw; auth=; \
+	@set -eo pipefail; mkdir -p data/raw; \
 	if grep -q datadryad.org analysis/sources.tsv; then \
 	  [ -f ~/.secrets/dryad.env ] || { echo "Dryad API account missing: see CLAUDE.md"; exit 1; }; \
 	  . ~/.secrets/dryad.env; \
-	  token=$$(curl -fsS -X POST https://datadryad.org/oauth/token -d grant_type=client_credentials \
-	    -d client_id="$$DRYAD_CLIENT_ID" -d client_secret="$$DRYAD_CLIENT_SECRET" \
-	    | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p'); \
+	  token=$$(printf 'grant_type=client_credentials&client_id=%s&client_secret=%s' \
+	    "$$DRYAD_CLIENT_ID" "$$DRYAD_CLIENT_SECRET" \
+	    | curl -fsS --data @- https://datadryad.org/oauth/token \
+	    | sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p') || token=; \
+	  [ -n "$$token" ] || { echo "Dryad token request failed"; exit 1; }; \
 	fi; \
 	tail -n +2 analysis/sources.tsv | while IFS=$$'\t' read -r id file url lic bib date sha; do \
 	  case $$url in *datadryad.org*) h="Authorization: Bearer $$token";; *) h="X-None: 1";; esac; \
-	  curl -fsSL -H "$$h" -o data/raw/$$file "$$url"; \
+	  printf '%s\n' "$$h" | curl -fsSL -H @- -o data/raw/$$file "$$url"; \
 	  echo "$$sha  data/raw/$$file" | sha256sum -c -; \
 	done
 

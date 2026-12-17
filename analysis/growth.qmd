@@ -9,7 +9,7 @@ format:
     embed-resources: true
     html-math-method:
       method: mathjax
-      url: /mathjax/tex-chtml-full.js  # self-hosted (make web), no CDN
+      url: /mathjax/tex-chtml-full.js  # self-hosted by Plan 4's web build, no CDN
     include-in-header: partials/mathjax.html
     include-after-body: partials/legal.de.html
     toc: true
@@ -40,8 +40,8 @@ dem Exponenten $b$.
 **Die Antwort.** Ist $b$ kleiner als 1, läuft das Wachstum in ein Plateau. Die Simulation
 trifft die exakte Kurve mit einem relativen Fehler unter
 $10^{`r floor(log10(plateau_err)) + 1`}$. Ist $b$ größer als 1 und fehlt der Unterhalt, wird die Masse in endlicher Zeit unendlich – hier zur Zeit
-$t^* = `r fmt(t_star, 0)`$. Nur immer neue Neuerungen schieben diesen Zusammenbruch hinaus,
-und jede muss schneller kommen als die vorige.
+$t^* = `r fmt(t_star, 0)`$. Nach West und Bettencourt schieben nur immer neue Neuerungen diesen
+Zusammenbruch hinaus, und jede muss schneller kommen als die vorige [@bettencourt2007].
 
 **Was du siehst.** Erst die Gleichung, dann das Plateau, dann die drei Fälle nebeneinander und
 zuletzt die immer kürzeren Zyklen. Jeder Abschnitt sagt zuerst in Worten, was das Bild zeigt;
@@ -103,8 +103,8 @@ $$
 $$
 
 **Was das heißt.** Die größte relative Abweichung zwischen Simulation und Formel beträgt
-$\approx 10^{`r round(log10(plateau_err))`}$. Das ist Rundungsrauschen des
-Rechners. Die Simulation löst die Gleichung also richtig. Dass Tiere so wachsen, zeigt sie
+$\approx 10^{`r round(log10(plateau_err))`}$. Das ist der Diskretisierungsfehler des
+Verfahrens, vernachlässigbar. Die Simulation löst die Gleichung also richtig. Dass Tiere so wachsen, zeigt sie
 nicht; das haben @west2001 an Messdaten geprüft. Ob $b$ wirklich $\tfrac34$ ist, ist zudem
 umstritten [@white2003; @kolokotrones2010].
 

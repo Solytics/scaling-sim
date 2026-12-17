@@ -9,7 +9,7 @@ format:
     embed-resources: true
     html-math-method:
       method: mathjax
-      url: /mathjax/tex-chtml-full.js  # self-hosted (make web), no CDN
+      url: /mathjax/tex-chtml-full.js  # self-hosted by Plan 4's web build, no CDN
     include-in-header: ../partials/mathjax.html
     include-after-body: ../partials/legal.en.html
     toc: true
@@ -40,8 +40,8 @@ difference lies in a single number, the exponent $b$.
 **The answer.** If $b$ is below 1, growth runs into a plateau. The simulation matches the
 exact curve with a relative error below $10^{`r floor(log10(plateau_err)) + 1`}$. If $b$ is
 above 1 and there is no upkeep, the mass becomes infinite in finite time – here at time
-$t^* = `r fmt(t_star, 0)`$. Only new innovations, again and again, push this collapse back,
-and each must come sooner than the last.
+$t^* = `r fmt(t_star, 0)`$. According to West and Bettencourt, only new innovations, again and
+again, push this collapse back, and each must come sooner than the last [@bettencourt2007].
 
 **What you will see.** First the equation, then the plateau, then the three cases side by side,
 and finally the ever shorter cycles. Each section first says in words what the plot shows; the
@@ -100,8 +100,8 @@ $$
 $$
 
 **What this means.** The largest relative gap between simulation and formula is
-$\approx 10^{`r round(log10(plateau_err))`}$. That is the computer's rounding
-noise. So the simulation solves the equation correctly. It does not show that animals grow
+$\approx 10^{`r round(log10(plateau_err))`}$. That is the method's discretisation
+error, negligible. So the simulation solves the equation correctly. It does not show that animals grow
 this way; @west2001 checked that against measured data. Whether $b$ really is $\tfrac34$ is
 also disputed [@white2003; @kolokotrones2010].
 

@@ -18,11 +18,12 @@ Plan 1: [docs/superpowers/plans/2026-12-17-organisms-and-growth.md](docs/superpo
 | 4 | Web app: static site (wasm core, prerendered pages, GitHub Pages), as in volume 1 | not yet built |
 
 Until plan 4, there is no web app and no deployment. Findings live in the reports.
+Reports opened outside the site show TeX source until plan 4: they load MathJax from the site's `/mathjax`.
 
 ## Research questions
 
 1. **Organisms (plan 1)** – does a space-filling fractal supply network give metabolic rate B ∝ M^¾ (Kleiber; West, Brown and Enquist 1997)? What exponent do mammals and other animals show in open data, with its 95 % CI next to ⅔ and ¾? ¾ is never presented as settled.
-2. **Growth equation (plan 1)** – dm/dt = a·m^b − c·m. With b < 1 growth stops at a plateau. With b = 1 growth is exponential or decays. With b > 1 it ends in a finite-time singularity, and a reset after each blow-up gives ever faster innovation cycles.
+2. **Growth equation (plan 1)** – dm/dt = a·m^b − c·m. With b < 1 growth stops at a plateau. With b = 1 growth is exponential or decays. With b > 1 it ends in a finite-time singularity, and a reset just before each blow-up gives ever faster innovation cycles.
 3. **Cities (plan 2)** – does an interaction model of agents meeting in space give β ≈ 1.15 for socio-economic outputs and ≈ 0.85 for infrastructure (Bettencourt 2013)? How much does the delineation of cities change the exponent (Leitão et al. 2016; Arcaute et al. 2015)?
 4. **Companies (plan 3)** – do companies scale sublinearly, and is their death risk independent of age (Daepp et al. 2015)? The data is right-censored; the report says so and uses survival methods.
 

@@ -24,4 +24,5 @@ Geoffrey West's scaling theory (organisms, cities, companies) as simulation plus
 - Report code lives in `analysis/R/<report>.R`, read with `knitr::read_chunk`; the `.qmd` files hold prose and empty labelled chunks only. Change German and English together; `tests/reports.rs` checks anchors and chunks.
 - Every number in the prose comes from inline R. Typed qualitative claims sit behind `stopifnot`, so a data change fails the render instead of printing a false sentence.
 - Cite only Crossref-verified keys; `tests/sources.rs` requires a DOI per entry.
+- Reports load MathJax from `/mathjax`, which plan 4's web build provides (no CDN). Opened outside the site they show TeX source until then.
 - Not built yet: cities (plan 2), companies (plan 3), web app (plan 4).

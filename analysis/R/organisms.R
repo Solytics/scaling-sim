@@ -164,13 +164,20 @@ apparent_large <- apparent(n2, max(n2$levels) - round(delta_n))
 overshoot <- max(filter(local, branching == 2, poiseuille == 8)$exponent)
 time_limit <- filter(local, branching == 2, poiseuille == 0) |> slice_max(levels) |> pull(time_exponent)
 
+# Geometric-mean mass per class: the light arthropods against the heavier vertebrates (pooled-trap prose).
+class_mass <- with(summarise(traits, gm = exp(mean(log(mass))), .by = class), setNames(gm, class))
+light_gap <- min(class_mass[c("Aves", "Mammalia", "Reptilia")]) / max(class_mass[c("Insecta", "Arachnida")])
+
 # The prose states these in words; a data change must fail the render, not print a false sentence.
 stopifnot(
   setequal(classes_kept, c("Arachnida", "Aves", "Insecta", "Mammalia", "Reptilia")),  # kleiber bullets
   f("pooled")$slope > max(per_class$slope),             # pooled steeper than any class
   !covers(f("lifespan"), 1 / 4), f("lifespan")$hi < 1 / 4,  # lifespan: not ¼, grows more slowly
   quad_term$lo > 0,                                     # Savage mammals curve upwards
-  covers(quad_traits_term, 0)                           # AnimalTraits mammals: no clear curvature
+  covers(quad_traits_term, 0),                          # AnimalTraits mammals: no clear curvature
+  light_gap > 100,                                      # insects, arachnids far lighter than vertebrates
+  # "no single value settles" / "neither clearly ¾ nor ⅔": neither constant lies in both mammal CIs
+  !any(covers(f("savage"), c(2 / 3, 3 / 4)) & covers(f("traits_Mammalia"), c(2 / 3, 3 / 4)))
 )
 
 ## ---- counts
