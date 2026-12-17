@@ -2,6 +2,10 @@
 
 Geoffrey West's scaling theory (organisms, cities, companies) as simulation plus checks against open data. Volume 2 of the series after `~/repos/network-success-sim`. Design: [docs/superpowers/specs/2026-12-17-scaling-design.md](docs/superpowers/specs/2026-12-17-scaling-design.md).
 
+## Commands
+
+- `make test`, `make sim` – Rust in Docker. `make data` – downloads and hash-checks `analysis/sources.tsv`; `make report` – Quarto/R renders German and English; both on the host. Overview: [README.md](README.md).
+
 ## Rules
 
 - Rust runs only in Docker. Never install rustup on the host. Why: Jens's decision for network-success-sim, 2026-12-07; it applies here too.
@@ -9,3 +13,15 @@ Geoffrey West's scaling theory (organisms, cities, companies) as simulation plus
 - Tests first. No commits without Jens's go.
 - Copy setup and conventions from network-success-sim (Makefile, Docker, webcore, ui, content tests, reports); read its CLAUDE.md quirks before copying.
 - Only open data. Record source, licence and download date for every dataset.
+
+## Quirks
+
+- Host has no free Docker address pools → fixed subnet 10.89.49.0/24 in `compose.yaml` (network-success-sim uses .48, web-game .47). Do not prune others' networks.
+- Dryad downloads need an API account. Jens creates it via ORCID on datadryad.org (My account, API account). Credentials go in `~/.secrets/dryad.env` as `DRYAD_CLIENT_ID` and `DRYAD_CLIENT_SECRET`; tokens last 10 h. Sieg 2009 and Naya 2018 wait for it: their bib entries exist, their `sources.tsv` rows do not. `make data` needs the TSV row to fetch a token.
+- `make data` fails on a hash mismatch, on purpose. AnAge serves only its latest release, so a mismatch may mean a new release: inspect it, then update `sha256` and `downloaded` together.
+- CRAN moves old tarballs to `src/contrib/Archive/asbio/`. A 404 on `asbio` means that.
+- `analysis/R/growth.R` repeats the `make sim` parameters a, c and m0. Change both together, or the report describes other runs than the CSVs hold.
+- Report code lives in `analysis/R/<report>.R`, read with `knitr::read_chunk`; the `.qmd` files hold prose and empty labelled chunks only. Change German and English together; `tests/reports.rs` checks anchors and chunks.
+- Every number in the prose comes from inline R. Typed qualitative claims sit behind `stopifnot`, so a data change fails the render instead of printing a false sentence.
+- Cite only Crossref-verified keys; `tests/sources.rs` requires a DOI per entry.
+- Not built yet: cities (plan 2), companies (plan 3), web app (plan 4).

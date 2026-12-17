@@ -1,0 +1,88 @@
+# scaling-sim
+
+Simulations of Geoffrey West's scaling theory (*Scale*, 2017, with Bettencourt, Brown and Enquist),
+each checked against open data. Volume 2 of a complexity-science series; volume 1 is
+network-success-sim (Barabási's networks, https://network.solytics.de).
+West explains scaling through networks: blood vessels, roads, supply lines. That links the two volumes.
+
+Design: [docs/superpowers/specs/2026-12-17-scaling-design.md](docs/superpowers/specs/2026-12-17-scaling-design.md).
+Plan 1: [docs/superpowers/plans/2026-12-17-organisms-and-growth.md](docs/superpowers/plans/2026-12-17-organisms-and-growth.md).
+
+## Status
+
+| Plan | Content | State |
+|---|---|---|
+| 1 | Organisms and the growth equation: simulation, data, two reports | built |
+| 2 | Cities | not yet built |
+| 3 | Companies | not yet built |
+| 4 | Web app: static site (wasm core, prerendered pages, GitHub Pages), as in volume 1 | not yet built |
+
+Until plan 4, there is no web app and no deployment. Findings live in the reports.
+
+## Research questions
+
+1. **Organisms (plan 1)** – does a space-filling fractal supply network give metabolic rate B ∝ M^¾ (Kleiber; West, Brown and Enquist 1997)? What exponent do mammals and other animals show in open data, with its 95 % CI next to ⅔ and ¾? ¾ is never presented as settled.
+2. **Growth equation (plan 1)** – dm/dt = a·m^b − c·m. With b < 1 growth stops at a plateau. With b = 1 growth is exponential or decays. With b > 1 it ends in a finite-time singularity, and a reset after each blow-up gives ever faster innovation cycles.
+3. **Cities (plan 2)** – does an interaction model of agents meeting in space give β ≈ 1.15 for socio-economic outputs and ≈ 0.85 for infrastructure (Bettencourt 2013)? How much does the delineation of cities change the exponent (Leitão et al. 2016; Arcaute et al. 2015)?
+4. **Companies (plan 3)** – do companies scale sublinearly, and is their death risk independent of age (Daepp et al. 2015)? The data is right-censored; the report says so and uses survival methods.
+
+Each finding carries its source and the criticism of it.
+
+## Architecture
+
+- **Model** (`src/`): pure Rust. `wbe` builds the West–Brown–Enquist tree from aorta to capillaries. `growth` integrates the growth equation and the cycles.
+- **Measuring**: headless runs (`make sim`) write CSV to `data/`. R/Quarto reports in `analysis/` do the fitting, in German (`analysis/*.qmd`) and English (`analysis/en/*.qmd`). Both run the same code from `analysis/R/`.
+- **Data**: `make data` downloads open datasets to `data/raw/` and checks every SHA-256 (`analysis/sources.tsv`).
+- **Toolchain**: Rust only in Docker (`Dockerfile`, `compose.yaml`, subnet 10.89.49.0/24). R and Quarto on the host.
+
+| Path | Content |
+|---|---|
+| `src/wbe.rs` | WBE supply network: branching, Poiseuille correction, levels from aorta to capillaries |
+| `src/growth.rs` | growth equation dm/dt = a·m^b − c·m, and innovation cycles for b > 1 |
+| `src/export.rs` | CSV writers |
+| `src/main.rs` | CLI: `growth`, `cycles`, `wbe` |
+| `tests/` | model, CLI, export, report and source tests (`reports.rs` checks anchors and chunks, `sources.rs` checks the TSV and DOIs) |
+| `analysis/organisms.qmd`, `analysis/en/organisms.qmd` | organisms report: WBE model against three datasets |
+| `analysis/growth.qmd`, `analysis/en/growth.qmd` | growth report: plateau, singularity, cycles |
+| `analysis/R/` | report code, one `## ---- label` section per chunk; `common.R` holds the language helpers |
+| `analysis/references.bib` | bibliography, every entry verified against Crossref |
+| `analysis/sources.tsv` | datasets: id, file, url, licence, bib key, download date, sha256 |
+| `analysis/partials/` | MathJax and legal footer for the reports |
+| `docs/superpowers/` | design and plans |
+
+## Usage
+
+```sh
+make image    # build the Rust image once (Docker)
+make test     # Rust tests (Docker)
+make sim      # growth runs for b = 0.75, 1, 1.25, cycles, WBE for n = 2 (p = 0, 4, 8) and n = 3 → data/growth/, data/organisms/ (Docker)
+make data     # download analysis/sources.tsv to data/raw/ and check each sha256 (host: curl, sha256sum)
+make report   # German and English reports → analysis/*.html, analysis/en/*.html (host: R, Quarto)
+```
+
+CLI: `docker compose run --rm rust cargo run --release -- growth|cycles|wbe --help`.
+
+`make data` fails on any hash mismatch. `analysis/R/growth.R` repeats the `make sim` parameters a, c and m0 for the growth runs; change both together.
+
+## Data sources
+
+Full list with URLs, licences, download dates and hashes: `analysis/sources.tsv`.
+
+| Id | Content | Licence |
+|---|---|---|
+| `animaltraits` | AnimalTraits: mass and metabolic rate across animals (Herberstein et al. 2022, Zenodo) | CC0-1.0 |
+| `anage` | AnAge: longevity, mass and metabolic rate (de Magalhães and Costa 2009) | CC-BY-3.0 |
+| `savage` | `savage` dataset of the R package `asbio`, after Savage et al. 2004 | GPL-2.0-or-later |
+
+Waiting for Dryad API access: Sieg et al. 2009 (BMR of 695 mammals) and Naya et al. 2018 (458 species). Their bibliography entries exist; their `sources.tsv` rows are still missing. Dryad downloads need an API account: create it via ORCID on datadryad.org (My account, API account) and store `DRYAD_CLIENT_ID` and `DRYAD_CLIENT_SECRET` in `~/.secrets/dryad.env`. Tokens last 10 hours. `make data` fetches a token only if the TSV has a `datadryad.org` row.
+
+Planned for later plans: OECD FUA metropolitan data, German district GDP (VGRdL), Shalizi's US metro data, Gerlach's data for Leitão's test, SEC EDGAR companyfacts. Only open data; no Compustat or CRSP.
+
+## Reports
+
+Code lives in `analysis/R/<report>.R` and is read with `knitr::read_chunk`. The `.qmd` files hold prose and empty labelled chunks only.
+
+- Change German and English together. `tests/reports.rs` checks anchors and chunks.
+- Every number in the prose comes from inline R.
+- Typed qualitative claims are guarded by `stopifnot`, so a data change fails the render.
+- Cite with `[@key]` from `analysis/references.bib`; add only references verified against Crossref. `tests/sources.rs` requires a DOI per entry.
