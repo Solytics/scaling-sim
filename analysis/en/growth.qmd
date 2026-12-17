@@ -1,0 +1,210 @@
+---
+title: "The growth equation: plateau, singularity, cycles"
+subtitle: "The common thread: dm/dt = a·m^b − c·m"
+date: today
+lang: en
+bibliography: ../references.bib
+format:
+  html:
+    embed-resources: true
+    html-math-method:
+      method: mathjax
+      url: /mathjax/tex-chtml-full.js  # self-hosted (make web), no CDN
+    include-in-header: ../partials/mathjax.html
+    include-after-body: ../partials/legal.en.html
+    toc: true
+    fig-width: 4.6
+    fig-height: 3.6
+    fig-dpi: 200
+execute:
+  echo: false
+  warning: false
+---
+
+```{r}
+#| include: false
+lang <- "en"
+source(here::here("analysis/R/common.R"))
+knitr::read_chunk(here::here("analysis/R/growth.R"))
+```
+
+```{r}
+#| label: setup
+```
+
+**The question.** A dog grows for about a year and then stops. Many cities, by contrast, have
+kept growing for centuries. Why does one stop and the other not? @west2001 describe the
+growth of an organism with a single equation. @bettencourt2007 carry it over to cities. The
+difference lies in a single number, the exponent $b$.
+
+**The answer.** If $b$ is below 1, growth runs into a plateau. The simulation matches the
+exact curve with a relative error below $10^{`r floor(log10(plateau_err)) + 1`}$. If $b$ is
+above 1 and there is no upkeep, the mass becomes infinite in finite time – here at time
+$t^* = `r fmt(t_star, 0)`$. Only new innovations, again and again, push this collapse back,
+and each must come sooner than the last.
+
+**What you will see.** First the equation, then the plateau, then the three cases side by side,
+and finally the ever shorter cycles. Each section first says in words what the plot shows; the
+derivation follows and can be skipped.
+
+## The equation {#equation}
+
+**Why it matters.** An organism takes in energy. It needs part of it to maintain the body it
+already has. What is left builds new tissue. That balance is the whole idea.
+
+**The rule.** The mass $m$ changes over time by
+$$
+\frac{dm}{dt} = a\, m^{b} - c\, m .
+$$
+The first term is the energy coming in. It grows with mass, but with the exponent $b$. The
+second term is upkeep. It grows exactly in proportion to mass: every cell costs the same. In
+animals $b$ is the exponent of metabolism, according to @west2001 equal to $\tfrac34$. In
+cities $a\, m^b$ stands for what people produce together; there @bettencourt2007 found
+exponents above 1.
+
+We solve the equation in Rust with the fourth-order Runge–Kutta method (RK4). The time step
+adapts: no step lets the mass grow by more than about one percent. All runs start at
+$m_0 = `r m0`$ with $a = `r a`$.
+
+## The plateau {#plateau}
+
+**Why it matters.** If $b < 1$, upkeep grows faster than energy intake. At some point it eats
+up everything. Then growth stops, and the organism is fully grown.
+
+**How to read the plot.** The x-axis is time, the y-axis mass. The wide orange line is the
+exact formula of @west2001, the thin blue one the simulation with $b = \tfrac34$ and
+$c = `r fmt(c_of[["0.75"]], 1)`$. The dashed line is the final mass $M = `r tex(num(M))`$.
+Half of it is reached at $t \approx `r fmt(t_half, 0)`$; at $t = `r t_end`$ the mass is
+`r num(round(m_end))`.
+
+```{r}
+#| label: plateau
+#| fig-cap: "Mass over time for b = ¾. Simulation (blue) and exact solution (orange) lie on top of each other."
+```
+
+**The maths.** Growth ends when intake equals upkeep: $a\, M^{b} = c\, M$, so
+$$
+M = \left(\frac{a}{c}\right)^{1/(1-b)} .
+$$
+For the path there, a trick helps: instead of $m$, look at $u = m^{1-b}$. The chain rule gives
+$$
+\frac{du}{dt} = (1-b)\, m^{-b} \frac{dm}{dt} = (1-b)\,(a - c\, u).
+$$
+That is a linear equation. $u$ approaches $a/c$ like a decaying exponential:
+$$
+u(t) = \frac{a}{c} - \left(\frac{a}{c} - m_0^{1-b}\right) e^{-(1-b)\,c\,t}.
+$$
+For $b = \tfrac34$, $u = m^{1/4}$, and we get the form of @west2001:
+$$
+\left(\frac{m}{M}\right)^{1/4} = 1 - \left[1 - \left(\frac{m_0}{M}\right)^{1/4}\right] e^{-c\,t/4}.
+$$
+
+**What this means.** The largest relative gap between simulation and formula is
+$\approx 10^{`r round(log10(plateau_err))`}$. That is the computer's rounding
+noise. So the simulation solves the equation correctly. It does not show that animals grow
+this way; @west2001 checked that against measured data. Whether $b$ really is $\tfrac34$ is
+also disputed [@white2003; @kolokotrones2010].
+
+## The singularity {#singularity}
+
+**Why it matters.** If $b > 1$, intake grows faster than mass. The larger the system, the
+faster it grows. That sounds good but ends in disaster: the mass does not just become very
+large, it becomes infinite in finite time. This is called a *finite-time singularity*.
+
+**How to read the plot.** Three runs, three exponents. The y-axis is logarithmic: each tick is
+a factor of 10. An exponential is a straight line on it (grey, $b = 1$,
+$c = `r fmt(c_of[["1"]], 1)`$). The plateau (blue) bends down. The singularity (orange,
+$b = \tfrac54$, $c = `r c_of[["1.25"]]`$) bends up and runs towards the dashed line $t^*$. The
+simulation stops at $m \approx 10^{`r round(log10(m_cap))`}$, at time
+$t = `r fmt(t_cap, 3)`$.
+
+```{r}
+#| label: three-regimes
+#| fig-cap: "Mass over time for three exponents b (log axis). Dashed: the blow-up time t*."
+```
+
+**The maths.** Without upkeep ($c = 0$), $dm/dt = a\, m^{b}$. Separating variables and
+integrating gives
+$$
+m(t) = \left(m_0^{1-b} - (b-1)\, a\, t\right)^{-1/(b-1)} .
+$$
+For $b > 1$ the bracket reaches zero at
+$$
+t^* = \frac{m_0^{1-b}}{a\,(b-1)} ,
+$$
+and $m$ becomes infinite. With $b = \tfrac54$, $a = `r a`$ and $m_0 = `r m0`$,
+$t^* = `r fmt(t_star, 0)`$. For $b = 1$ there is no such $t^*$: the exponential grows fast, but
+stays finite at every time.
+
+**What this means.** In exponential growth the mass doubles at fixed intervals. With $b > 1$
+these intervals get ever shorter until they shrink to zero. No real system can become infinitely
+large. Something runs out first: resources, space, energy.
+
+## Innovation cycles {#cycles}
+
+**Why it matters.** @bettencourt2007 argue: a city with $b > 1$ heads for a singularity. It
+escapes collapse only if a major innovation changes the conditions first, for example the
+steam engine or the computer. Then a new cycle begins. But each cycle is shorter than the last.
+
+**How to read the plot.** We count a cycle until the mass has grown by a factor of
+`r factor`. Then the next one begins. The x-axis is the cycle number, the y-axis its duration,
+again logarithmic. The first cycle lasts `r fmt(cycles$duration[1])`, the last only
+`r fmt(last(cycles$duration), 3)`. Together all `r nrow(cycles)` cycles last
+`r fmt(cycles_end)` – just under $t^* = `r fmt(t_star, 0)`$.
+
+```{r}
+#| label: cycles
+#| fig-cap: "Cycle durations (log axis), b = 5/4. Each cycle ends at ten times its starting mass."
+```
+
+**The maths.** A cycle starts at $m_k$ and ends at $10\, m_k$. The solution above gives its
+duration:
+$$
+\tau_k = \frac{m_k^{1-b} - (10\, m_k)^{1-b}}{a\,(b-1)}
+       = \frac{1 - 10^{1-b}}{a\,(b-1)}\; m_k^{1-b} .
+$$
+The next cycle starts at $10\, m_k$. So
+$$
+\frac{\tau_{k+1}}{\tau_k} = 10^{1-b} = 10^{-1/4} \approx `r fmt(ratio_exact, 4)` .
+$$
+Each cycle lasts a little over half as long as the one before. The durations form a geometric
+series, and its sum is finite: exactly $t^*$.
+
+**What this means.** The mean ratio of successive durations in the simulation is
+**`r fmt(ratio, 4)`** (single values `r fmt(min(ratios), 4)` to `r fmt(max(ratios), 4)`),
+against exactly $10^{-1/4} \approx `r fmt(ratio_exact, 4)`$. The simulation confirms the
+maths. There is no new physics in it: our cycles are slices of the same curve that runs
+towards $t^*$.
+
+## Findings
+
+- With $b = \tfrac34$ the mass grows to $M = `r tex(num(M))`$ and stays there. The simulation
+  matches the exact curve to within
+  $\approx 10^{`r round(log10(plateau_err))`}$.
+- With $b = 1$ it grows exponentially, without limit, but finite at every time.
+- With $b = \tfrac54$ and no upkeep it becomes infinite at $t^* = `r fmt(t_star, 0)`$.
+- Each cycle in which the mass grows by a factor of `r factor` lasts `r fmt(ratio, 4)` times as
+  long as the one before; exactly it would be $10^{-1/4} \approx `r fmt(ratio_exact, 4)`$.
+
+## Limits {#limits}
+
+The simulation solves an equation. It measures nothing in animals or cities. The parameters
+$a$, $b$ and $c$ are set, not estimated from data.
+
+The singularity and the innovation cycles are West's argument, not something this simulation
+shows about the real world. The growth equation comes from @west2001; carrying it over to
+cities and the idea of accelerating cycles come from @bettencourt2007. Our cycles reset
+nothing: here an "innovation" only restarts the count. Whether real cities head for a
+singularity, and whether innovations really push it back, this simulation cannot show.
+
+Nor is the exponent $\tfrac34$ settled. Here it is an assumption
+[@white2003; @kolokotrones2010].
+
+*Reproduce:* `make sim`, then `make report`.
+
+[Deutsche Fassung](../growth.html)
+
+## References
+
+::: {#refs}
+:::

@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 RUN := docker compose run --rm rust
 
-.PHONY: image test sim data
+.PHONY: image test sim data report
 
 image:
 	docker compose --profile dev build
@@ -39,3 +39,10 @@ data:
 	  curl -fsSL -H "$$h" -o data/raw/$$file "$$url"; \
 	  echo "$$sha  data/raw/$$file" | sha256sum -c -; \
 	done
+
+# Reports in German (analysis/*.qmd) and English (analysis/en/*.qmd); code in analysis/R/
+REPORTS := growth
+
+report:
+	for r in $(REPORTS); do \
+	  quarto render analysis/$$r.qmd && quarto render analysis/en/$$r.qmd || exit 1; done

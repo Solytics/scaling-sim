@@ -1,0 +1,216 @@
+---
+title: "Die Wachstumsgleichung: Plateau, Singularität, Zyklen"
+subtitle: "Der rote Faden: dm/dt = a·m^b − c·m"
+date: today
+lang: de
+bibliography: references.bib
+format:
+  html:
+    embed-resources: true
+    html-math-method:
+      method: mathjax
+      url: /mathjax/tex-chtml-full.js  # self-hosted (make web), no CDN
+    include-in-header: partials/mathjax.html
+    include-after-body: partials/legal.de.html
+    toc: true
+    fig-width: 4.6
+    fig-height: 3.6
+    fig-dpi: 200
+execute:
+  echo: false
+  warning: false
+---
+
+```{r}
+#| include: false
+lang <- "de"
+source(here::here("analysis/R/common.R"))
+knitr::read_chunk(here::here("analysis/R/growth.R"))
+```
+
+```{r}
+#| label: setup
+```
+
+**Die Frage.** Ein Hund wächst etwa ein Jahr lang und hört dann auf. Viele Städte wachsen
+dagegen seit Jahrhunderten weiter. Warum hört das eine auf und das andere nicht? @west2001 beschreiben das Wachstum eines Lebewesens mit einer einzigen Gleichung.
+@bettencourt2007 übertragen sie auf Städte. Der Unterschied steckt in einer einzigen Zahl,
+dem Exponenten $b$.
+
+**Die Antwort.** Ist $b$ kleiner als 1, läuft das Wachstum in ein Plateau. Die Simulation
+trifft die exakte Kurve mit einem relativen Fehler unter
+$10^{`r floor(log10(plateau_err)) + 1`}$. Ist $b$ größer als 1 und fehlt der Unterhalt, wird die Masse in endlicher Zeit unendlich – hier zur Zeit
+$t^* = `r fmt(t_star, 0)`$. Nur immer neue Neuerungen schieben diesen Zusammenbruch hinaus,
+und jede muss schneller kommen als die vorige.
+
+**Was du siehst.** Erst die Gleichung, dann das Plateau, dann die drei Fälle nebeneinander und
+zuletzt die immer kürzeren Zyklen. Jeder Abschnitt sagt zuerst in Worten, was das Bild zeigt;
+die Herleitung folgt danach und lässt sich überspringen.
+
+## Die Gleichung {#equation}
+
+**Warum das wichtig ist.** Ein Lebewesen nimmt Energie auf. Einen Teil braucht es, um den
+vorhandenen Körper zu erhalten. Was übrig bleibt, baut neues Gewebe auf. Diese Bilanz ist die
+ganze Idee.
+
+**Die Regel.** Die Masse $m$ ändert sich pro Zeit um
+$$
+\frac{dm}{dt} = a\, m^{b} - c\, m .
+$$
+Der erste Term ist die Energie, die hereinkommt. Sie wächst mit der Masse, aber mit dem
+Exponenten $b$. Der zweite Term ist der Unterhalt. Er wächst genau proportional zur Masse:
+Jede Zelle kostet gleich viel. Bei Tieren ist $b$ der Exponent des Stoffwechsels, nach
+@west2001 gleich $\tfrac34$. Bei Städten steht $a\, m^b$ für das, was Menschen gemeinsam
+erzeugen; dort fanden @bettencourt2007 Exponenten über 1.
+
+Wir lösen die Gleichung in Rust mit dem Runge-Kutta-Verfahren vierter Ordnung (RK4). Der
+Zeitschritt passt sich an: Kein Schritt lässt die Masse um mehr als etwa ein Prozent wachsen.
+Alle Läufe starten bei $m_0 = `r m0`$ mit $a = `r a`$.
+
+## Das Plateau {#plateau}
+
+**Warum das wichtig ist.** Ist $b < 1$, wächst der Unterhalt schneller als die Energiezufuhr.
+Irgendwann frisst er alles auf. Dann hört das Wachstum auf, und das Lebewesen ist ausgewachsen.
+
+**So liest du das Bild.** Die x-Achse ist die Zeit, die y-Achse die Masse. Die breite orange
+Linie ist die exakte Formel von @west2001, die dünne blaue die Simulation mit
+$b = \tfrac34$ und $c = `r fmt(c_of[["0.75"]], 1)`$. Die gestrichelte Linie ist die Endmasse
+$M = `r tex(num(M))`$. Die Hälfte davon ist bei $t \approx `r fmt(t_half, 0)`$ erreicht, bei
+$t = `r t_end`$ sind es `r num(round(m_end))`.
+
+```{r}
+#| label: plateau
+#| fig-cap: "Masse über der Zeit für b = ¾. Simulation (blau) und exakte Lösung (orange) liegen übereinander."
+```
+
+**Die Rechnung.** Das Wachstum endet, wenn Zufuhr und Unterhalt gleich sind:
+$a\, M^{b} = c\, M$, also
+$$
+M = \left(\frac{a}{c}\right)^{1/(1-b)} .
+$$
+Für den Weg dorthin hilft ein Trick: Statt $m$ betrachtet man $u = m^{1-b}$. Mit der
+Kettenregel wird daraus
+$$
+\frac{du}{dt} = (1-b)\, m^{-b} \frac{dm}{dt} = (1-b)\,(a - c\, u).
+$$
+Das ist eine lineare Gleichung. $u$ nähert sich $a/c$ wie eine abklingende Exponentialfunktion:
+$$
+u(t) = \frac{a}{c} - \left(\frac{a}{c} - m_0^{1-b}\right) e^{-(1-b)\,c\,t}.
+$$
+Für $b = \tfrac34$ ist $u = m^{1/4}$, und man erhält die Form von @west2001:
+$$
+\left(\frac{m}{M}\right)^{1/4} = 1 - \left[1 - \left(\frac{m_0}{M}\right)^{1/4}\right] e^{-c\,t/4}.
+$$
+
+**Was das heißt.** Die größte relative Abweichung zwischen Simulation und Formel beträgt
+$\approx 10^{`r round(log10(plateau_err))`}$. Das ist Rundungsrauschen des
+Rechners. Die Simulation löst die Gleichung also richtig. Dass Tiere so wachsen, zeigt sie
+nicht; das haben @west2001 an Messdaten geprüft. Ob $b$ wirklich $\tfrac34$ ist, ist zudem
+umstritten [@white2003; @kolokotrones2010].
+
+## Die Singularität {#singularity}
+
+**Warum das wichtig ist.** Ist $b > 1$, wächst die Zufuhr schneller als die Masse. Je größer
+das System, desto schneller wächst es. Das klingt gut, endet aber in einer Katastrophe: Die
+Masse wird nicht nur sehr groß, sie wird in endlicher Zeit unendlich. Das nennt man eine
+*Singularität in endlicher Zeit*.
+
+**So liest du das Bild.** Drei Läufe, drei Exponenten. Die y-Achse ist logarithmisch: Jeder
+Teilstrich ist ein Faktor 10. Eine Exponentialfunktion ist darin eine Gerade (grau, $b = 1$,
+$c = `r fmt(c_of[["1"]], 1)`$). Das Plateau (blau) biegt nach unten ab. Die Singularität
+(orange, $b = \tfrac54$, $c = `r c_of[["1.25"]]`$) biegt nach oben und läuft gegen die
+gestrichelte Linie $t^*$. Die Simulation stoppt bei $m \approx 10^{`r round(log10(m_cap))`}$,
+das ist zur Zeit $t = `r fmt(t_cap, 3)`$.
+
+```{r}
+#| label: three-regimes
+#| fig-cap: "Masse über der Zeit für drei Exponenten b (log-Achse). Gestrichelt: die Blow-up-Zeit t*."
+```
+
+**Die Rechnung.** Ohne Unterhalt ($c = 0$) gilt $dm/dt = a\, m^{b}$. Trennt man die
+Variablen und integriert, folgt
+$$
+m(t) = \left(m_0^{1-b} - (b-1)\, a\, t\right)^{-1/(b-1)} .
+$$
+Für $b > 1$ wird die Klammer bei
+$$
+t^* = \frac{m_0^{1-b}}{a\,(b-1)}
+$$
+null, und $m$ wird unendlich. Mit $b = \tfrac54$, $a = `r a`$ und $m_0 = `r m0`$ ist
+$t^* = `r fmt(t_star, 0)`$. Für $b = 1$ gibt es kein solches $t^*$: Die Exponentialfunktion
+wächst schnell, aber zu jeder Zeit endlich.
+
+**Was das heißt.** Bei Exponentialwachstum verdoppelt sich die Masse in festen Abständen. Bei
+$b > 1$ werden diese Abstände immer kürzer, bis sie auf null schrumpfen. Kein reales System
+kann unendlich groß werden. Vorher geht ihm etwas aus: Rohstoffe, Platz, Energie.
+
+## Innovationszyklen {#cycles}
+
+**Warum das wichtig ist.** @bettencourt2007 argumentieren: Eine Stadt mit $b > 1$ steuert auf
+eine Singularität zu. Sie entgeht dem Zusammenbruch nur, wenn vorher eine große Neuerung die
+Bedingungen ändert, etwa die Dampfmaschine oder der Computer. Danach beginnt ein neuer Zyklus. Jeder Zyklus ist
+aber kürzer als der vorige.
+
+**So liest du das Bild.** Wir zählen einen Zyklus, bis die Masse um den Faktor
+`r factor` gewachsen ist. Dann beginnt der nächste. Die x-Achse ist die Nummer des Zyklus, die
+y-Achse seine Dauer, wieder logarithmisch. Der erste Zyklus dauert `r fmt(cycles$duration[1])`,
+der letzte nur noch `r fmt(last(cycles$duration), 3)`. Zusammen dauern alle
+`r nrow(cycles)` Zyklen `r fmt(cycles_end)` – knapp unter $t^* = `r fmt(t_star, 0)`$.
+
+```{r}
+#| label: cycles
+#| fig-cap: "Dauer der Zyklen (log-Achse), b = 5/4. Jeder Zyklus endet beim Zehnfachen seiner Startmasse."
+```
+
+**Die Rechnung.** Ein Zyklus beginnt bei $m_k$ und endet bei $10\, m_k$. Aus der Lösung oben
+folgt seine Dauer:
+$$
+\tau_k = \frac{m_k^{1-b} - (10\, m_k)^{1-b}}{a\,(b-1)}
+       = \frac{1 - 10^{1-b}}{a\,(b-1)}\; m_k^{1-b} .
+$$
+Der nächste Zyklus beginnt bei $10\, m_k$. Also ist
+$$
+\frac{\tau_{k+1}}{\tau_k} = 10^{1-b} = 10^{-1/4} \approx `r fmt(ratio_exact, 4)` .
+$$
+Jeder Zyklus dauert also gut halb so lang wie der vorige. Die Dauern bilden eine geometrische
+Reihe, und deren Summe ist endlich: genau $t^*$.
+
+**Was das heißt.** Das mittlere Verhältnis aufeinanderfolgender Dauern ist in der Simulation
+**`r fmt(ratio, 4)`** (einzelne Werte `r fmt(min(ratios), 4)` bis
+`r fmt(max(ratios), 4)`), gegen exakt $10^{-1/4} \approx `r fmt(ratio_exact, 4)`$. Die
+Simulation bestätigt die Rechnung. Neue Physik steckt darin nicht: Unsere Zyklen sind
+Abschnitte derselben Kurve, die gegen $t^*$ läuft.
+
+## Befund
+
+- Mit $b = \tfrac34$ wächst die Masse auf $M = `r tex(num(M))`$ und bleibt dort. Die
+  Simulation trifft die exakte Kurve bis auf
+  $\approx 10^{`r round(log10(plateau_err))`}$.
+- Mit $b = 1$ wächst sie exponentiell, ohne Grenze, aber zu jeder Zeit endlich.
+- Mit $b = \tfrac54$ und ohne Unterhalt wird sie bei $t^* = `r fmt(t_star, 0)`$ unendlich.
+- Jeder Zyklus, in dem die Masse um den Faktor `r factor` wächst, dauert `r fmt(ratio, 4)`-mal so
+  lang wie der vorige; exakt wären es $10^{-1/4} \approx `r fmt(ratio_exact, 4)`$.
+
+## Grenzen {#limits}
+
+Die Simulation löst eine Gleichung. Sie misst nichts an Tieren oder Städten. Die Parameter
+$a$, $b$ und $c$ sind gesetzt, nicht aus Daten geschätzt.
+
+Die Singularität und die Innovationszyklen sind Wests Argument, nicht ein Ergebnis dieser
+Simulation über die wirkliche Welt. Die Wachstumsgleichung stammt von @west2001, die
+Übertragung auf Städte und die Idee der beschleunigten Zyklen von @bettencourt2007. Unsere
+Zyklen setzen nichts zurück: Eine „Neuerung“ startet hier nur die Zählung neu. Ob reale Städte
+tatsächlich auf eine Singularität zulaufen und ob Neuerungen sie wirklich hinausschieben, kann
+diese Simulation nicht zeigen.
+
+Auch der Exponent $\tfrac34$ ist nicht gesichert. Er ist hier eine Annahme
+[@white2003; @kolokotrones2010].
+
+*Reproduzieren:* `make sim`, dann `make report`.
+
+[English version](en/growth.html)
+
+## Literatur
+
+::: {#refs}
+:::
