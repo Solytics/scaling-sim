@@ -67,12 +67,12 @@ to_num <- \(x) {
   v
 }
 # Rows usable for log(): both values present and positive.
-usable <- \(d) !is.na(d$x) & !is.na(d$y) & d$x > 0 & d$y > 0
+usable <- \(d) is.finite(d$x) & is.finite(d$y) & d$x > 0 & d$y > 0  # Inf (e.g. x / 0) is dropped too
 tally <- \(d, source, year) tibble(
   source, year, rows = nrow(d),
   no_pop = sum(is.na(d$x)),
   missing = sum(!is.na(d$x) & is.na(d$y)),
-  nonpositive = sum(!is.na(d$x) & !is.na(d$y) & (d$x <= 0 | d$y <= 0)),
+  nonpositive = sum(!is.na(d$x) & !is.na(d$y) & (d$x <= 0 | d$y <= 0 | is.infinite(d$x) | is.infinite(d$y))),
   kept = sum(usable(d))
 )
 
@@ -107,6 +107,8 @@ kreise_all <- inner_join(kreis_gdp |> rename(gdp = value), kreis_pop |> select(a
 stopifnot(n_distinct(kreise_all$ags) == 400)  # 294 Landkreise + 106 kreisfreie Städte
 kreis_year <- kreise_all |> summarise(ok = all(usable(pick(x, y))), .by = year) |> filter(ok) |> pull(year) |> max()
 kreise <- filter(kreise_all, year == kreis_year)
+# The same Kreise in the OECD GDP year, so the delineation comparison is not a year comparison.
+kreise_fua_year <- filter(kreise_all, year == oecd_year[["gdp"]])
 
 us_year <- 2013L  # both US files: BEA GDP and FHWA road miles, per the leitao2016 data README
 us_gdp <- us_gdp_raw |> transmute(name = city, x = to_num(population), y = to_num(gdp_in_million_USD) * 1e6)
@@ -126,12 +128,14 @@ drops <- bind_rows(
   tally(oecd$patents, tr("OECD: Patente", "OECD: patents"), oecd_year[["patents"]]),
   tally(oecd$area, tr("OECD: bebaute Fläche", "OECD: built-up area"), oecd_year[["area"]]),
   tally(kreise, tr("VGRdL: Kreise, BIP", "VGRdL: Kreise, GDP"), kreis_year),
+  tally(kreise_fua_year, tr("VGRdL: Kreise, BIP", "VGRdL: Kreise, GDP"), oecd_year[["gdp"]]),
   tally(us_gdp, tr("USA: BIP", "USA: GDP"), us_year),
   tally(us_roads, tr("USA: Straßenmeilen", "USA: road miles"), us_year),
   tally(shalizi, tr("USA: BIP je Kopf (Shalizi)", "USA: GDP per head (Shalizi)"), shalizi_year)
 )
 oecd <- map(oecd, \(d) filter(d, usable(d)))
 kreise <- filter(kreise, usable(kreise))
+kreise_fua_year <- filter(kreise_fua_year, usable(kreise_fua_year))
 us_gdp <- filter(us_gdp, usable(us_gdp))
 us_roads <- filter(us_roads, usable(us_roads))
 shalizi <- filter(shalizi, usable(shalizi))
@@ -142,7 +146,9 @@ d_row <- \(src) drops[drops$source == src, ]
 fit <- \(d, rhs = "") {
   m <- lm(as.formula(paste("log(y) ~ log(x)", rhs)), d)
   ci <- confint(m)["log(x)", ]
-  tibble(n = nrow(d), slope = coef(m)[["log(x)"]], lo = ci[[1]], hi = ci[[2]])
+  r <- tibble(n = nrow(d), slope = coef(m)[["log(x)"]], lo = ci[[1]], hi = ci[[2]])
+  stopifnot(all(is.finite(c(r$slope, r$lo, r$hi))))
+  r
 }
 sfmt <- \(x, d) sub("^-", "−", fmt(x, d))  # typographic minus
 # "1.11 (95 % CI 1.09 to 1.13)" in the report's language
@@ -195,6 +201,7 @@ country_list <- \(ind) paste(oecd_countries$country[oecd_countries$indicator == 
 
 us <- list(gdp = fit(us_gdp), roads = fit(us_roads))
 kreis_fit <- fit(kreise)
+kreis_same <- fit(kreise_fua_year)  # Kreise in the FUA year
 fua_de <- oc("gdp", "DE")
 
 # Leitão et al. (2016): y log-normal with E[y] = A x^β and Var[y] = γ E[y]^δ, by maximum likelihood.
@@ -212,12 +219,16 @@ leitao <- \(d) {
   free <- opt(start, \(p) leitao_nll(p, x, y))
   one <- opt(start[-2], \(p) leitao_nll(p, x, y, beta = 1))
   stopifnot(free$convergence == 0, one$convergence == 0)
-  se <- sqrt(diag(solve(free$hessian)))[["beta"]]
+  se <- sqrt(diag(solve(free$hessian)))
+  z <- qnorm(0.975)
   n <- nrow(d)
-  tibble(n, ols = coef(ols)[[2]], slope = free$par[["beta"]], lo = slope - qnorm(0.975) * se,
-         hi = slope + qnorm(0.975) * se, delta = free$par[["delta"]],
-         # BIC(β = 1) − BIC(β free): positive favours β ≠ 1
-         dbic = 2 * (one$value - free$value) - log(n))
+  r <- tibble(n, ols = coef(ols)[[2]], slope = free$par[["beta"]], lo = slope - z * se[["beta"]],
+              hi = slope + z * se[["beta"]], delta = free$par[["delta"]],
+              delta_lo = delta - z * se[["delta"]], delta_hi = delta + z * se[["delta"]],
+              # BIC(β = 1) − BIC(β free): positive favours β ≠ 1
+              dbic = 2 * (one$value - free$value) - log(n))
+  stopifnot(all(is.finite(unlist(r))))
+  r
 }
 oecd_us_patents <- filter(oecd$patents, country == "USA")
 leitao_fits <- bind_rows(
@@ -279,11 +290,12 @@ stopifnot(
   # infrastructure: built-up area below 1, its CI holds 5/6 but not 2/3; roads below 1
   oecd_fe$area$hi < 1, !covers(oecd_fe$area, 2 / 3), covers(oecd_fe$area, 5 / 6),
   us$roads$hi < 1, us$gdp$lo > 1,
-  # delineation: the two German intervals overlap
-  kreis_fit$lo < fua_de$hi, fua_de$lo < kreis_fit$hi,
-  abs(kreis_fit$slope - fua_de$slope) < 0.05,       # "shifts the exponent little"
-  kreis_fit$hi < 7 / 6, fua_de$hi < 7 / 6,
-  covers(kreis_fit, 1) != covers(fua_de, 1),        # whether the CI holds 1 depends on delineation
+  # delineation, same year: the two German intervals overlap, differ little, both hold 1, both below 7/6
+  kreis_same$lo < fua_de$hi, fua_de$lo < kreis_same$hi,
+  abs(kreis_same$slope - fua_de$slope) < 0.05,
+  covers(kreis_same, 1), covers(fua_de, 1),
+  kreis_same$hi < 7 / 6, fua_de$hi < 7 / 6,
+  !covers(kreis_fit, 1),                            # the latest Kreis year excludes 1: a year effect
   lf("us_patents")$slope < lf("us_patents")$ols,    # ML lowers the US patent exponent
   lf("kreise")$lo > 1,                              # Kreise: ML interval just above 1
   # Leitão: ΔBIC favours β ≠ 1 for the three US sets, not for the Kreise
@@ -291,7 +303,9 @@ stopifnot(
   all(oecd_countries$hi[oecd_countries$indicator == "area"] < 1),  # every country's area CI below 1
   width(oecd_fe$patents) > width(oecd_fe$gdp),     # patents: wider interval than GDP
   us$roads$hi < net_pred, oecd_fe$gdp$lo > int_pred,  # measured α: roads below, GDP above the model
-  all(leitao_fits$delta < 2),                      # relative scatter shrinks with size
+  all(leitao_fits$delta < 2),                      # point estimates below 2 ...
+  lf("us_roads")$delta_hi < 2,                     # ... but only the roads' interval excludes 2
+  all(leitao_fits$delta_hi[leitao_fits$id != "us_roads"] >= 2),
   # Shalizi: population explains a minority of the spread in GDP per head
   shalizi_r2 < 0.5
 )
@@ -301,7 +315,7 @@ drops |>
   mutate(year = replace_na(as.character(year), "–")) |>
   knitr::kable(col.names = c(tr("Daten", "Data"), tr("Jahr", "Year"), tr("Zeilen", "Rows"),
                              tr("ohne Bevölkerung", "No population"), tr("Wert fehlt", "Value missing"),
-                             "≤ 0", tr("genutzt", "Kept")),
+                             tr("≤ 0 oder ∞", "≤ 0 or ∞"), tr("genutzt", "Kept")),
                format.args = list(big.mark = big, decimal.mark = dec))
 
 ## ---- model
@@ -365,7 +379,7 @@ bind_rows(
 
 ## ---- delineation
 bind_rows(
-  kreise |> mutate(panel = paste0(tr("Kreise ", "Kreise "), kreis_year, ", β = ", fmt(kreis_fit$slope))),
+  kreise_fua_year |> mutate(panel = paste0("Kreise ", oecd_year[["gdp"]], ", β = ", fmt(kreis_same$slope))),
   filter(oecd$gdp, country == "DE") |>
     mutate(panel = paste0(tr("FUAs ", "FUAs "), oecd_year[["gdp"]], ", β = ", fmt(fua_de$slope)))
 ) |>
@@ -380,9 +394,10 @@ bind_rows(
 
 ## ---- leitao
 leitao_fits |>
-  transmute(label, n, ols = fmt(ols), ml = est(leitao_fits), delta = fmt(delta), dbic = sfmt(dbic, 1)) |>
-  knitr::kable(col.names = c(tr("Daten", "Data"), "n", tr("β (OLS)", "β (OLS)"), tr("β (ML, 95-%-KI)", "β (ML, 95 % CI)"),
-                             "δ", "ΔBIC"), align = "lrrrrr")
+  transmute(label, n, ols = fmt(ols), ml = est(leitao_fits),
+            delta = est(tibble(slope = delta, lo = delta_lo, hi = delta_hi)), dbic = sfmt(dbic, 1)) |>
+  knitr::kable(col.names = c(tr("Daten", "Data"), "n", "β (OLS)", tr("β (ML, 95-%-KI)", "β (ML, 95 % CI)"),
+                             tr("δ (95-%-KI)", "δ (95 % CI)"), "ΔBIC"), align = "lrrrrr")
 
 ## ---- shalizi
 ggplot(shalizi, aes(x, y)) +

@@ -49,8 +49,8 @@ people meet in space.
 **The answer.** The direction holds up; the exact number does not. Across
 `r n_countries[["gdp"]]` OECD countries, each country with its own level, GDP grows with
 **`r est(oecd_fe$gdp)`**, patents with **`r est(oecd_fe$patents)`**, built-up area with
-**`r est(oecd_fe$area)`**. But single countries differ. Whether the German value can be told
-apart from 1 depends on how the city is delineated. And with a different model for the
+**`r est(oecd_fe$area)`**. But single countries differ. In Germany, Kreise and FUAs in the same
+year both lie close to 1, and both intervals contain 1. And with a different model for the
 scatter, a linear law fits the German Kreise just as well.
 
 **What you will see.** First the model and what our simulation can show about it, then the
@@ -234,13 +234,13 @@ borders, the exponents change, down to linear growth. @altmann2020 explains this
 encounters that reach across city borders. We compare two delineations of the same German
 cities.
 
-**The data.** The `r num(nrow(kreise))` Kreise (districts and district-free cities), with GDP
-and population from the statistical offices [@vgrdl2025], in the latest year for which every
-Kreis has values: `r kreis_year`. Berlin and Hamburg are a federal state and a Kreis at once;
-we count them. Against them, the `r nrow(de_fuas)` German FUAs of the OECD from
-`r oecd_year[["gdp"]]`. Kreise are administration: Munich city and the district of Munich are
-two Kreise, but one FUA. The Kreise range from `r num(round(min(kreise$x), -3))` to
-`r num(round(max(kreise$x), -3))` inhabitants, the FUAs from
+**The data.** The `r num(nrow(kreise_fua_year))` Kreise (districts and district-free cities),
+with GDP and population from the statistical offices [@vgrdl2025]. Berlin and Hamburg are a
+federal state and a Kreis at once; we count them. Against them, the `r nrow(de_fuas)` German
+FUAs of the OECD. We compare both in the same year, `r oecd_year[["gdp"]]`, so that only the
+delineation differs. Kreise are administration: Munich city and the district of Munich are two
+Kreise, but one FUA. The Kreise range from `r num(round(min(kreise_fua_year$x), -3))` to
+`r num(round(max(kreise_fua_year$x), -3))` inhabitants, the FUAs from
 `r num(round(min(de_fuas$x), -3))` to `r num(round(max(de_fuas$x), -3))`.
 
 ```{r}
@@ -252,13 +252,16 @@ two Kreise, but one FUA. The Kreise range from `r num(round(min(kreise$x), -3))`
 
 **What this means.**
 
-- **Kreise `r kreis_year`:** $\beta$ = `r est(kreis_fit, 3)`. `r verdict(kreis_fit, 7 / 6, "7/6")`
+- **Kreise `r oecd_year[["gdp"]]`:** $\beta$ = `r est(kreis_same, 3)`. `r verdict(kreis_same, 7 / 6, "7/6")`
 - **FUAs `r oecd_year[["gdp"]]`:** $\beta$ = `r est(fua_de, 3)`. `r verdict(fua_de, 7 / 6, "7/6")`
 
 The two intervals overlap; in Germany the delineation shifts the exponent little. Both lie
-close to 1 and below $\tfrac76$. But whether the interval contains 1 depends on the
-delineation. Year and currency differ (euros against dollars at purchasing power parity); the
-unit does not change the exponent, the year hardly does.
+close to 1 and below $\tfrac76$. The currency differs (euros against dollars at purchasing
+power parity); the unit does not change the exponent.
+
+**The year matters.** In the latest year for which every Kreis has values, `r kreis_year`, the
+Kreise give $\beta$ = `r est(kreis_fit, 3)`. `r verdict(kreis_fit, 7 / 6, "7/6")` A few
+years move the interval across 1; here the delineation does not.
 
 ## Fluctuations {#fluctuations}
 
@@ -281,10 +284,11 @@ thumb, a value below 2 means no clear difference, above 10 a strong one.
 #| label: leitao
 ```
 
-**What this means.** In all four datasets $\delta < 2$: large cities scatter less, in relative
-terms, than small ones. For the three US datasets the BIC favours $\beta \ne 1$: GDP
+**What this means.** In all four datasets the estimate of $\delta$ lies below 2, but only for
+the roads does its interval exclude 2: `r est(tibble(slope = lf("us_roads")$delta, lo = lf("us_roads")$delta_lo, hi = lf("us_roads")$delta_hi))`.
+Only there do large cities clearly scatter less than small ones, in relative terms. For the three US datasets the BIC favours $\beta \ne 1$: GDP
 $\Delta\text{BIC}$ = `r fmt(lf("us_gdp")$dbic, 1)`, roads `r fmt(lf("us_roads")$dbic, 1)`,
-patents `r fmt(lf("us_patents")$dbic, 1)`. For the German Kreise $\Delta\text{BIC}$ =
+patents `r fmt(lf("us_patents")$dbic, 1)`. For the German Kreise in `r kreis_year`, $\Delta\text{BIC}$ =
 `r sfmt(lf("kreise")$dbic, 1)`: a linear law fits there just as well. The ML interval
 `r est(lf("kreise"), 3)` lies just above 1, but the gain in fit does not justify the extra
 parameter. For US patents the exponent drops from `r fmt(lf("us_patents")$ols)` (OLS) to
@@ -324,7 +328,9 @@ argues that such data also fit models without a scaling law.
 - USA `r us_year`: GDP `r est(us$gdp)`, roads `r est(us$roads)`.
 - The interval for built-up area contains $\tfrac56$, not $\tfrac23$: it grows like the
   model's network, not like its area.
-- Germany: Kreise `r est(kreis_fit, 3)`, FUAs `r est(fua_de, 3)`.
+- Germany `r oecd_year[["gdp"]]`: Kreise `r est(kreis_same, 3)`, FUAs `r est(fua_de, 3)`;
+  Kreise `r kreis_year`: `r est(kreis_fit, 3)`. Whether 1 lies in the interval depends here on
+  the year, not on the delineation.
 - With Leitão's model for the scatter, $\beta \ne 1$ holds for the US data but not for the
   German Kreise.
 - Population explains `r pct(shalizi_r2)` of the differences in GDP per head across US metros

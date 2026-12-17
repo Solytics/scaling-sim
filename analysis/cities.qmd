@@ -49,9 +49,9 @@ Exponenten aus einem Modell ab, in dem Menschen sich im Raum begegnen.
 **Die Antwort.** Die Richtung bestätigt sich, die genaue Zahl nicht. Über
 `r n_countries[["gdp"]]` OECD-Länder hinweg, jedes Land mit eigenem Niveau, wächst das BIP mit
 **`r est(oecd_fe$gdp)`**, Patente mit **`r est(oecd_fe$patents)`**, die bebaute Fläche mit
-**`r est(oecd_fe$area)`**. Doch einzelne Länder weichen ab. An der Abgrenzung der Stadt hängt,
-ob sich der deutsche Wert von 1 unterscheiden lässt. Und mit einem anderen Modell für die
-Streuung passt für die deutschen Kreise ein lineares Gesetz ebenso gut.
+**`r est(oecd_fe$area)`**. Doch einzelne Länder weichen ab. In Deutschland liegen Kreise und
+FUAs im selben Jahr beide nahe 1, und beide Intervalle enthalten die 1. Und mit einem anderen
+Modell für die Streuung passt für die deutschen Kreise ein lineares Gesetz ebenso gut.
 
 **Was du siehst.** Erst das Modell und was unsere Simulation davon zeigen kann, dann die
 Daten, dann Wirtschaft und Patente, dann Straßen und Fläche. Danach drei Einwände: die
@@ -237,12 +237,13 @@ Grenzen der Städte zieht, ändern sich die Exponenten, bis hin zu linearem Wach
 @altmann2020 erklärt das mit Begegnungen, die über Stadtgrenzen hinweg reichen. Wir
 vergleichen zwei Abgrenzungen derselben deutschen Städte.
 
-**Die Daten.** Die `r num(nrow(kreise))` Kreise und kreisfreien Städte, mit BIP und Einwohnern
-von den Statistischen Ämtern [@vgrdl2025], im letzten Jahr, für das alle Kreise Werte haben:
-`r kreis_year`. Berlin und Hamburg sind Land und Kreis zugleich; wir zählen sie mit. Dagegen die
-`r nrow(de_fuas)` deutschen FUAs der OECD aus `r oecd_year[["gdp"]]`. Kreise sind Verwaltung:
-München-Stadt und Landkreis München sind zwei Kreise, aber ein FUA. Die Kreise reichen von
-`r num(round(min(kreise$x), -3))` bis `r num(round(max(kreise$x), -3))` Einwohnern, die FUAs
+**Die Daten.** Die `r num(nrow(kreise_fua_year))` Kreise und kreisfreien Städte, mit BIP und
+Einwohnern von den Statistischen Ämtern [@vgrdl2025]. Berlin und Hamburg sind Land und Kreis
+zugleich; wir zählen sie mit. Dagegen die `r nrow(de_fuas)` deutschen FUAs der OECD. Beide
+vergleichen wir im selben Jahr, `r oecd_year[["gdp"]]`, damit nur die Abgrenzung sich
+unterscheidet. Kreise sind Verwaltung: München-Stadt und Landkreis München sind zwei Kreise,
+aber ein FUA. Die Kreise reichen von `r num(round(min(kreise_fua_year$x), -3))` bis
+`r num(round(max(kreise_fua_year$x), -3))` Einwohnern, die FUAs
 von `r num(round(min(de_fuas$x), -3))` bis `r num(round(max(de_fuas$x), -3))`.
 
 ```{r}
@@ -254,13 +255,16 @@ von `r num(round(min(de_fuas$x), -3))` bis `r num(round(max(de_fuas$x), -3))`.
 
 **Was das heißt.**
 
-- **Kreise `r kreis_year`:** $\beta$ = `r est(kreis_fit, 3)`. `r verdict(kreis_fit, 7 / 6, "7/6")`
+- **Kreise `r oecd_year[["gdp"]]`:** $\beta$ = `r est(kreis_same, 3)`. `r verdict(kreis_same, 7 / 6, "7/6")`
 - **FUAs `r oecd_year[["gdp"]]`:** $\beta$ = `r est(fua_de, 3)`. `r verdict(fua_de, 7 / 6, "7/6")`
 
 Die beiden Intervalle überlappen; in Deutschland verschiebt die Abgrenzung den Exponenten
-wenig. Beide liegen nahe an 1 und unter $\tfrac76$. Ob das Intervall die 1 enthält, hängt
-aber an der Abgrenzung. Jahr und Währung unterscheiden sich (Euro gegen Dollar zu
-Kaufkraftparitäten); den Exponenten ändert die Einheit nicht, das Jahr kaum.
+wenig. Beide liegen nahe an 1 und unter $\tfrac76$. Die Währung unterscheidet sich (Euro gegen
+Dollar zu Kaufkraftparitäten); den Exponenten ändert die Einheit nicht.
+
+**Das Jahr zählt.** Im letzten Jahr, für das alle Kreise Werte haben, `r kreis_year`, ergeben
+die Kreise $\beta$ = `r est(kreis_fit, 3)`. `r verdict(kreis_fit, 7 / 6, "7/6")` Wenige
+Jahre verschieben das Intervall also über die 1 hinweg; die Abgrenzung tut das hier nicht.
 
 ## Die Streuung {#fluctuations}
 
@@ -284,10 +288,11 @@ starker.
 #| label: leitao
 ```
 
-**Was das heißt.** In allen vier Datensätzen ist $\delta < 2$: Große Städte streuen relativ
-weniger als kleine. Für die drei US-Datensätze spricht das BIC für $\beta \ne 1$: BIP
+**Was das heißt.** In allen vier Datensätzen liegt der geschätzte Wert von $\delta$ unter 2,
+doch nur bei den Straßen schließt sein Intervall die 2 aus: `r est(tibble(slope = lf("us_roads")$delta, lo = lf("us_roads")$delta_lo, hi = lf("us_roads")$delta_hi))`.
+Nur dort streuen große Städte deutlich weniger als kleine, relativ gesehen. Für die drei US-Datensätze spricht das BIC für $\beta \ne 1$: BIP
 $\Delta\text{BIC}$ = `r fmt(lf("us_gdp")$dbic, 1)`, Straßen `r fmt(lf("us_roads")$dbic, 1)`,
-Patente `r fmt(lf("us_patents")$dbic, 1)`. Für die deutschen Kreise ist
+Patente `r fmt(lf("us_patents")$dbic, 1)`. Für die deutschen Kreise `r kreis_year` ist
 $\Delta\text{BIC}$ = `r sfmt(lf("kreise")$dbic, 1)`: Ein lineares Gesetz passt dort ebenso gut.
 Das ML-Intervall `r est(lf("kreise"), 3)` liegt zwar knapp über 1, doch der Gewinn an
 Anpassung rechtfertigt den zusätzlichen Parameter nicht.
@@ -328,7 +333,9 @@ Stadt hat. Shalizi argumentiert, dass solche Daten auch zu Modellen ohne Skaleng
 - USA `r us_year`: BIP `r est(us$gdp)`, Straßen `r est(us$roads)`.
 - Das Intervall der bebauten Fläche enthält $\tfrac56$, nicht $\tfrac23$: Sie wächst wie das
   Netz des Modells, nicht wie seine Fläche.
-- Deutschland: Kreise `r est(kreis_fit, 3)`, FUAs `r est(fua_de, 3)`.
+- Deutschland `r oecd_year[["gdp"]]`: Kreise `r est(kreis_same, 3)`, FUAs `r est(fua_de, 3)`;
+  Kreise `r kreis_year`: `r est(kreis_fit, 3)`. Ob die 1 im Intervall liegt, hängt hier am Jahr,
+  nicht an der Abgrenzung.
 - Mit Leitãos Modell für die Streuung bleibt $\beta \ne 1$ für die US-Daten, für die deutschen
   Kreise nicht.
 - Die Einwohnerzahl erklärt `r pct(shalizi_r2)` der Unterschiede im BIP je Kopf der USA `r shalizi_year`.
