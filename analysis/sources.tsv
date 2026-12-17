@@ -1,0 +1,4 @@
+id	file	url	licence	bib	downloaded	sha256
+animaltraits	animaltraits.csv	https://zenodo.org/api/records/6468938/files/observations.csv/content	CC0-1.0	herberstein2022	2026-12-17	151a77e6e9d6c27878e7c94321b3d686b81088d4845c0a510fcdb0d3a45fb44d
+anage	anage.zip	https://genomics.senescence.info/species/dataset.zip	CC-BY-3.0	demagalhaes2009	2026-12-17	e3ddb66e32e973a79932859ba53013e8f60d957c6ec01c6eb573e3ea3018d630
+savage	asbio_1.13-1.tar.gz	https://cloud.r-project.org/src/contrib/asbio_1.13-1.tar.gz	GPL-2.0-or-later	savage2004	2026-12-17	c1cb54db6db47c77b2546d5c0da2aba6d25a9cc463712bcf59b404fec1917b2c
