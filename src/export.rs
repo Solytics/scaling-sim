@@ -1,5 +1,6 @@
 //! CSV writers for the headless runs (analysis happens in R).
 
+use crate::city::CityStats;
 use crate::growth::Cycle;
 use crate::wbe::Tree;
 use std::io::{Result, Write};
@@ -25,6 +26,14 @@ pub fn write_wbe_csv(branching: u32, poiseuille: u32, max_levels: u32, out: &mut
     for levels in 0..=max_levels {
         let t = Tree { branching, levels, poiseuille };
         writeln!(out, "{branching},{poiseuille},{levels},{},{},{}", t.capillaries(), t.volume(), t.circulation_time())?;
+    }
+    Ok(())
+}
+
+pub fn write_city_csv(rows: &[CityStats], alpha: f64, out: &mut impl Write) -> Result<()> {
+    writeln!(out, "alpha,n,area,network,interactions")?;
+    for r in rows {
+        writeln!(out, "{alpha},{},{},{},{}", r.n, r.area, r.network, r.interactions)?;
     }
     Ok(())
 }

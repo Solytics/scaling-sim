@@ -1,4 +1,5 @@
-use scaling_sim::export::{write_cycles_csv, write_growth_csv, write_wbe_csv};
+use scaling_sim::city::CityStats;
+use scaling_sim::export::{write_city_csv, write_cycles_csv, write_growth_csv, write_wbe_csv};
 use scaling_sim::growth::Cycle;
 use std::process::Command;
 
@@ -19,6 +20,19 @@ fn cycles_header_and_rows() {
     let c = [Cycle { start: 0.0, m_start: 1.0, duration: 2.5 }];
     let s = text(|o| write_cycles_csv(&c, 1.25, o));
     assert_eq!(s, "b,cycle,start,m_start,duration\n1.25,0,0,1,2.5\n");
+}
+
+#[test]
+fn city_csv_has_header_and_rows() {
+    let rows = [
+        CityStats { n: 100, area: 21.5, network: 30.25, interactions: 4000 },
+        CityStats { n: 200, area: 34.0, network: 60.5, interactions: 9000 },
+    ];
+    let s = text(|o| write_city_csv(&rows, 0.6667, o));
+    let lines: Vec<_> = s.lines().collect();
+    assert_eq!(lines.len(), 3);
+    assert_eq!(lines[0], "alpha,n,area,network,interactions");
+    assert_eq!(lines[1], "0.6667,100,21.5,30.25,4000");
 }
 
 #[test]

@@ -1,4 +1,5 @@
 use clap::{Args, Parser, Subcommand};
+use scaling_sim::city;
 use scaling_sim::growth::{self, Growth};
 use scaling_sim::export;
 use std::io::BufWriter;
@@ -18,6 +19,8 @@ enum Cmd {
     Cycles(CyclesArgs),
     /// West–Brown–Enquist supply network over 0..=max-levels
     Wbe(WbeArgs),
+    /// Constructive cities of log-spaced sizes; writes alpha,n,area,network,interactions
+    City(CityArgs),
 }
 
 #[derive(Args)]
@@ -73,6 +76,36 @@ struct WbeArgs {
     out: PathBuf,
 }
 
+#[derive(Args)]
+struct CityArgs {
+    /// Area exponent: a city of n agents covers n^alpha
+    #[arg(long)]
+    alpha: f64,
+    /// Travel budget per agent
+    #[arg(long, default_value_t = 10.0)]
+    budget: f64,
+    #[arg(long)]
+    n_min: usize,
+    #[arg(long)]
+    n_max: usize,
+    #[arg(long)]
+    cities: usize,
+    /// City k uses seed + k
+    #[arg(long)]
+    seed: u64,
+    #[arg(long)]
+    out: PathBuf,
+}
+
+/// `cities` sizes log-spaced from `n_min` to `n_max`, rounded, duplicates dropped.
+fn log_sizes(n_min: usize, n_max: usize, cities: usize) -> Vec<usize> {
+    let (lo, hi) = ((n_min as f64).ln(), (n_max as f64).ln());
+    let step = if cities > 1 { (hi - lo) / (cities - 1) as f64 } else { 0.0 };
+    let mut sizes: Vec<usize> = (0..cities).map(|k| (lo + k as f64 * step).exp().round() as usize).collect();
+    sizes.dedup();
+    sizes
+}
+
 fn create(path: &Path) -> std::io::Result<BufWriter<fs::File>> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
@@ -96,6 +129,14 @@ fn main() -> std::io::Result<()> {
         Cmd::Cycles(x) => {
             let g = Growth { a: x.a, b: x.b, c: 0.0 };
             export::write_cycles_csv(&growth::cycles(&g, x.m0, x.factor, x.count), x.b, &mut create(&x.out)?)
+        }
+        Cmd::City(x) => {
+            let rows: Vec<_> = log_sizes(x.n_min, x.n_max, x.cities)
+                .into_iter()
+                .zip(0..)
+                .map(|(n, k)| city::simulate(n, x.alpha, x.budget, x.seed + k))
+                .collect();
+            export::write_city_csv(&rows, x.alpha, &mut create(&x.out)?)
         }
         Cmd::Wbe(x) => export::write_wbe_csv(x.branching, x.poiseuille, x.max_levels, &mut create(&x.out)?),
     }

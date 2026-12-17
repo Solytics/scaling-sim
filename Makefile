@@ -12,7 +12,7 @@ test:
 
 # Headless runs; findings come from these CSVs, analysed in R. Old CSVs go first: R globs both dirs.
 sim:
-	rm -rf data/growth data/organisms
+	rm -rf data/growth data/organisms data/cities
 	$(RUN) sh -c 'cargo build -q --release \
 	  && B=/target/release/scaling_sim \
 	  && $$B growth --a 1 --b 0.75 --c 0.1 --m0 1 --dt 1e-3 --t-max 400 --every 100 --out data/growth/b0.75.csv \
@@ -20,7 +20,9 @@ sim:
 	  && $$B growth --a 1 --b 1.25 --c 0 --m0 1 --dt 1e-3 --t-max 10 --m-cap 1e12 --every 100 --out data/growth/b1.25.csv \
 	  && $$B cycles --a 1 --b 1.25 --m0 1 --factor 10 --count 8 --out data/growth/cycles.csv \
 	  && for p in 0 4 8; do $$B wbe --branching 2 --poiseuille $$p --max-levels 60 --out data/organisms/wbe_n2_p$$p.csv || exit 1; done \
-	  && $$B wbe --branching 3 --poiseuille 0 --max-levels 60 --out data/organisms/wbe_n3_p0.csv'
+	  && $$B wbe --branching 3 --poiseuille 0 --max-levels 60 --out data/organisms/wbe_n3_p0.csv \
+	  && $$B city --alpha 0.6667 --n-min 100 --n-max 10000 --cities 30 --seed 1 --out data/cities/alpha0.667.csv \
+	  && $$B city --alpha 1 --n-min 100 --n-max 10000 --cities 30 --seed 1 --out data/cities/alpha1.csv'
 
 # Downloads every row of analysis/sources.tsv to data/raw/ (host: curl, sha256sum) and checks its hash.
 # On a mismatch, inspect the new file, then update sha256 and downloaded together.
