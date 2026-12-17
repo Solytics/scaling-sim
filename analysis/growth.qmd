@@ -64,7 +64,7 @@ Jede Zelle kostet gleich viel. Bei Tieren ist $b$ der Exponent des Stoffwechsels
 erzeugen; dort fanden @bettencourt2007 Exponenten über 1.
 
 Wir lösen die Gleichung in Rust mit dem Runge-Kutta-Verfahren vierter Ordnung (RK4). Der
-Zeitschritt passt sich an: Kein Schritt lässt die Masse um mehr als etwa ein Prozent wachsen.
+Zeitschritt passt sich an: Kein Schritt lässt die Masse um mehr als einen kleinen Bruchteil wachsen.
 Alle Läufe starten bei $m_0 = `r m0`$ mit $a = `r a`$.
 
 ## Das Plateau {#plateau}
@@ -148,8 +148,9 @@ kann unendlich groß werden. Vorher geht ihm etwas aus: Rohstoffe, Platz, Energi
 
 **Warum das wichtig ist.** @bettencourt2007 argumentieren: Eine Stadt mit $b > 1$ steuert auf
 eine Singularität zu. Sie entgeht dem Zusammenbruch nur, wenn vorher eine große Neuerung die
-Bedingungen ändert, etwa die Dampfmaschine oder der Computer. Danach beginnt ein neuer Zyklus. Jeder Zyklus ist
-aber kürzer als der vorige.
+Bedingungen ändert. Danach beginnt ein neuer Zyklus. Jeder Zyklus ist
+aber kürzer als der vorige. Beispiele für solche Neuerungen wären die Dampfmaschine oder der
+Computer.
 
 **So liest du das Bild.** Wir zählen einen Zyklus, bis die Masse um den Faktor
 `r factor` gewachsen ist. Dann beginnt der nächste. Die x-Achse ist die Nummer des Zyklus, die

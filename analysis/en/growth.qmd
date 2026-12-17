@@ -63,7 +63,7 @@ cities $a\, m^b$ stands for what people produce together; there @bettencourt2007
 exponents above 1.
 
 We solve the equation in Rust with the fourth-order Runge–Kutta method (RK4). The time step
-adapts: no step lets the mass grow by more than about one percent. All runs start at
+adapts: no step lets the mass grow by more than a small fraction. All runs start at
 $m_0 = `r m0`$ with $a = `r a`$.
 
 ## The plateau {#plateau}
@@ -143,8 +143,8 @@ large. Something runs out first: resources, space, energy.
 ## Innovation cycles {#cycles}
 
 **Why it matters.** @bettencourt2007 argue: a city with $b > 1$ heads for a singularity. It
-escapes collapse only if a major innovation changes the conditions first, for example the
-steam engine or the computer. Then a new cycle begins. But each cycle is shorter than the last.
+escapes collapse only if a major innovation changes the conditions first. Then a new cycle begins. But each cycle is shorter than the last. Examples of such innovations would be the steam engine or
+the computer.
 
 **How to read the plot.** We count a cycle until the mass has grown by a factor of
 `r factor`. Then the next one begins. The x-axis is the cycle number, the y-axis its duration,
