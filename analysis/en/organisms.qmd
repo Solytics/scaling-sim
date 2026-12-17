@@ -1,0 +1,308 @@
+---
+title: "Organisms: how metabolism grows with size"
+subtitle: "The network model of West, Brown and Enquist against three open datasets"
+date: today
+lang: en
+bibliography: ../references.bib
+format:
+  html:
+    embed-resources: true
+    html-math-method:
+      method: mathjax
+      url: /mathjax/tex-chtml-full.js  # self-hosted (make web), no CDN
+    include-in-header: ../partials/mathjax.html
+    include-after-body: ../partials/legal.en.html
+    toc: true
+    fig-width: 4.6
+    fig-height: 3.6
+    fig-dpi: 200
+execute:
+  echo: false
+  warning: false
+---
+
+```{r}
+#| include: false
+lang <- "en"
+source(here::here("analysis/R/common.R"))
+knitr::read_chunk(here::here("analysis/R/organisms.R"))
+```
+
+```{r}
+#| label: setup
+```
+
+```{r}
+#| label: clean
+```
+
+```{r}
+#| label: fits
+```
+
+**The question.** An elephant weighs roughly a hundred thousand times as much as a mouse. But it
+does not use a hundred thousand times as much energy; it uses far less. How much less? The
+best-known answer is a rule of thumb: metabolic rate $B$ grows with mass $M$ as
+$B \propto M^{3/4}$ [@kleiber1932]. @west1997 derive this exponent $\tfrac34$ from the
+structure of the blood-vessel network. Others find something closer to $\tfrac23$ in mammal
+data [@white2003].
+
+**The answer.** The model reaches $\tfrac34$ only for infinitely large networks. In the data,
+the exponent depends on which animals you take. For `r num(f("savage")$n)` mammal species from
+the compilation of @savage2004 we measure **`r est(f("savage"))`**, for
+`r f("traits_Mammalia")$n` mammals from AnimalTraits [@herberstein2022]
+**`r est(f("traits_Mammalia"))`**. Throw all animal classes together and it rises to
+`r est(f("pooled"))`. Maximum lifespan grows with the exponent `r est(f("lifespan"))`, not
+with $\tfrac14$.
+
+**What you will see.** First the model and what it gives at finite size, then the data, then
+the dispute between $\tfrac23$ and $\tfrac34$, then lifespan. Each section first says in words
+what it is about; the derivation can be skipped. Every measured exponent comes with its 95 %
+confidence interval (CI): the range in which the true value lies with high confidence, if the
+assumptions of the regression hold.
+
+## The model {#model}
+
+**Why it matters.** Every cell needs oxygen, and blood brings it there. If the network of
+blood vessels limits the energy supply, then its structure decides how metabolism grows with
+size.
+
+**The assumptions.** @west1997 make three assumptions about this network:
+
+1. **It fills space.** The vessels branch until every cell lies close to a capillary.
+2. **The ends are the same.** A capillary is as large in a mouse as in a whale. More animal
+   means more capillaries, not larger ones.
+3. **Transport is economical.** The heart has to spend as little energy as possible to pump
+   blood through the network.
+
+Our tree has $N$ levels. At each level one vessel splits into $n$ branches, until $n^N$
+capillaries lie at the bottom. Each capillary supplies the same amount of tissue, so metabolic
+rate is proportional to the number of capillaries. We take mass as proportional to blood
+volume.
+
+**The maths.** Space filling means: each vessel length shrinks by a factor of $n^{-1/3}$ per
+level. The most economical pump requires the cross-sectional area to be preserved in the large
+vessels; there the radius shrinks by $n^{-1/2}$. In the narrowest vessels near the capillaries
+friction dominates (Poiseuille flow); there the radius shrinks by $n^{-1/3}$. Summing the volume
+of all levels, it grows for large $N$ as $V \propto n^{4N/3}$. With $B \propto n^N$ it follows
+that
+$$
+B \propto V^{3/4} \propto M^{3/4} .
+$$
+But this holds only as $N$ goes to infinity. What comes out at finite $N$ is shown in the next
+section.
+
+## Finite size {#finite-size}
+
+**Why it matters.** Real animals have finitely many vessel levels. If the exponent reaches
+$\tfrac34$ only after very many levels, then the model predicts something other than
+$\tfrac34$ for real animals.
+
+**How to read the plot.** For each tree we compare two neighbours with $N-1$ and $N$ levels.
+The *local exponent* is the slope between them on the log–log scale:
+$\Delta \log B / \Delta \log V$. The x-axis is $N$. The dashed orange line is $\tfrac34$, the
+dotted grey one $\tfrac23$. The four curves are trees with $n = 2$ or $n = 3$ branches and 0,
+4 or 8 Poiseuille levels. The blue band is as wide as the mass range of the mammals in our
+data: `r fmt(decades, 1)` orders of magnitude.
+
+```{r}
+#| label: network
+#| fig-cap: "Local exponent of capillaries against blood volume per tree size N. Dashed ¾, dotted ⅔. Blue: the width of the mammals' mass range."
+#| fig-width: 6.4
+#| fig-height: 4.2
+```
+
+**The maths.** With $V \propto n^{4N/3}$, a factor of $10^{d}$ in mass corresponds to
+$\Delta N = \tfrac34 \log_2 10^{d}$ levels in the tree with $n = 2$. For
+$d = `r fmt(decades, 1)`$ that is $\Delta N \approx `r fmt(delta_n, 1)`$ levels. Measuring the
+slope over that many levels gives an exponent of `r fmt(apparent_small[["rate"]])` at the small
+end of the trees (level 0 to `r round(delta_n)`), but `r fmt(apparent_large[["rate"]])` at the
+large end (level `r max(n2$levels) - round(delta_n)` to `r max(n2$levels)`). With Poiseuille
+levels the local exponent overshoots $\tfrac34$ on the way, up to `r fmt(overshoot)`.
+
+**What this means.** The exponent $\tfrac34$ is a limit. With finitely many levels the local
+exponent lies below it or, with Poiseuille levels, for a while above it. Where real animals
+sit on this axis, our model does not say: the position of the blue band is set by us, only its
+width comes from the data. @savage2008 study such finite-size corrections in the WBE model.
+
+## The data {#data}
+
+**Why it matters.** An exponent is only as good as the data it comes from. We use three open
+datasets:
+
+- the mammal compilation of @savage2004 (basal metabolic rate and mass), as shipped in the R
+  package `asbio`;
+- AnimalTraits [@herberstein2022], with metabolic rate and mass for several animal classes;
+- AnAge [@demagalhaes2009], with the maximum lifespan of mammals.
+
+We drop rows without mass or value and rows with values $\le 0$; for Savage also the row marked
+as a repeat of another. If a species has several measurements, we take their geometric mean.
+That way each species counts once.
+
+```{r}
+#| label: counts
+```
+
+In AnimalTraits we fit only classes with at least `r min_species` species. Dropped:
+`r dropped_txt`.
+
+## Kleiber's law {#kleiber}
+
+**Why it matters.** @kleiber1932 found that the metabolic rate of mammals grows roughly as
+$M^{3/4}$. That is the number the model sets out to explain. Let us check what the data show
+today.
+
+**How to read the plot.** Each panel is one group, each point one species. Both axes are
+logarithmic (base 10). The black line is the regression line; its slope $b$ is the exponent.
+The dashed orange line has slope $\tfrac34$, the dotted grey one $\tfrac23$; both run through
+the centre of the points.
+
+```{r}
+#| label: kleiber
+#| fig-cap: "Metabolic rate against mass, one point per species. Black: regression line. Dashed ¾, dotted ⅔."
+#| fig-width: 7
+#| fig-height: 8
+```
+
+**The maths.** We estimate $\log_{10} B = \log_{10} a + b \log_{10} M$ by ordinary least
+squares. The confidence interval of $b$ comes from the regression.
+
+**What this means.**
+
+- Savage, mammals: $b$ = `r est(f("savage"))`. `r verdict(f("savage"))`
+- AnimalTraits, mammals: $b$ = `r est(f("traits_Mammalia"))`. `r verdict(f("traits_Mammalia"))`
+- AnimalTraits, birds: $b$ = `r est(f("traits_Aves"))`. `r verdict(f("traits_Aves"))`
+- AnimalTraits, insects: $b$ = `r est(f("traits_Insecta"))`. `r verdict(f("traits_Insecta"))`
+- AnimalTraits, arachnids: $b$ = `r est(f("traits_Arachnida"))`. `r verdict(f("traits_Arachnida"))`
+- AnimalTraits, reptiles: $b$ = `r est(f("traits_Reptilia"))`. `r verdict(f("traits_Reptilia"))`
+
+The exponents range from `r fmt(min(per_class$slope))` to `r fmt(max(per_class$slope))`. We see
+no common value for all classes. Insects, arachnids and reptiles are cold-blooded. Their
+measurements were taken at temperatures between `r ecto_temp[1]` and `r ecto_temp[2]` °C, and
+metabolism depends strongly on temperature. We do not correct for this.
+
+### The pooling trap {#pooled}
+
+**Why it matters.** Throw all animals into one pot and you get a number. It looks precise, but
+it measures something other than each class on its own.
+
+**How to read the plot.** Each colour is a class with its own line. The black dashed line fits
+all `r num(f("pooled")$n)` species together, including those of the dropped classes.
+
+```{r}
+#| label: pooled-trap
+#| fig-cap: "AnimalTraits: one line per class (coloured), all classes together (black dashed)."
+#| fig-width: 6.4
+#| fig-height: 4.6
+```
+
+**What this means.** Together we get $b$ = `r est(f("pooled"))`, steeper than any single class.
+The reason: the warm-blooded classes (mammals, birds) are also the heavy ones, and at the same
+mass they use more energy than cold-blooded animals; in the plot the reptiles lie well below
+them. So the common line mainly connects *classes*, not animals within a class. An exponent
+across all animals is therefore no test of $\tfrac34$.
+
+## ⅔ or ¾? {#two-thirds}
+
+**Why it matters.** Two numbers face each other. $\tfrac23$ follows from a simple argument: a
+body loses heat through its surface, and surface grows as $M^{2/3}$. $\tfrac34$ is Kleiber's
+value and the prediction of the network model. @savage2004 argue that quarter powers
+predominate in biology. @white2003, by contrast, find $M^{2/3}$ for the basal metabolic rate of
+mammals. @kolokotrones2010 show that the mammal data do not form a straight line on the
+log–log scale at all, but curve upwards.
+
+**How to read the plot.** Each row is a measured exponent with its 95 % CI. The dotted grey line
+is $\tfrac23$, the dashed orange one $\tfrac34$.
+
+```{r}
+#| label: exponents
+#| fig-cap: "All measured exponents with 95 % CI, beside ⅔ (dotted) and ¾ (dashed)."
+#| fig-width: 6.4
+#| fig-height: 3.6
+```
+
+No single value settles the dispute. The two mammal datasets lie between $\tfrac23$ and
+$\tfrac34$, but not on the same value: Savage `r est(f("savage"))`, AnimalTraits
+`r est(f("traits_Mammalia"))`.
+
+**The curvature.** We fit the Savage mammals a second time, now with a quadratic term:
+$$
+\log_{10} B = c_0 + c_1 \log_{10} M + c_2 \left(\log_{10} M\right)^2 .
+$$
+If $c_2 > 0$, the curve bends upwards: small animals have a flatter exponent than large ones.
+
+```{r}
+#| label: curvature
+#| fig-cap: "Savage mammals: straight line (blue) and fit with curvature (orange)."
+```
+
+**What this means.** For the Savage mammals $c_2$ = `r est(quad_term, 3)`. The local slope thus
+grows from `r fmt(local_slope[1])` at the lightest species to `r fmt(local_slope[2])` at the
+heaviest. A single exponent describes these data poorly. The AnimalTraits mammals do not show
+the same direction clearly: there $c_2$ = `r est(quad_traits_term, 3)`. Whether $\tfrac23$ or
+$\tfrac34$ is "right" thus also depends on which sizes are in the sample.
+
+## Lifespan {#lifespan}
+
+**Why it matters.** Large animals live longer. The network model offers a candidate for this:
+in the model, the time blood needs for one round trip grows as $M^{1/4}$. If life, too, runs
+in such beats, lifespan should grow in a similar way.
+
+**How to read the plot.** Each point is a mammal species from AnAge. The x-axis is mass, the
+y-axis the highest known age, both logarithmic. Blue is the regression line, dashed orange the
+slope $\tfrac14$.
+
+```{r}
+#| label: lifespan
+#| fig-cap: "Maximum lifespan against mass, one point per mammal species. Blue: regression line, orange: slope ¼."
+```
+
+**What this means.** Maximum lifespan grows with $b$ = `r est(f("lifespan"))`.
+`r if (covers(f("lifespan"), 1/4)) "The interval contains ¼." else "The interval does not contain ¼."`
+For comparison: in the model, the exponent of circulation time tends to `r fmt(time_limit)` for
+very large trees; over the mammals' mass range at the small end of the trees it comes out at
+`r fmt(apparent_small[["time"]])`. Lifespan and circulation time are not the same thing. We only
+put the two numbers side by side. That observed maximum lifespan grows more slowly means only
+this: with this measure and these data, $\tfrac14$ does not show.
+
+## Criticism and limits {#criticism}
+
+**The model holds at infinity.** West's network yields $\tfrac34$ only as the number of levels
+goes to infinity. Real animals are finite. Our tree shows that over `r fmt(decades, 1)` orders
+of magnitude in mass the exponent can differ clearly from $\tfrac34$, depending on where on the
+tree you measure. @savage2008 study these finite-size corrections.
+
+**The data are mixed.** AnimalTraits collects measurements from many studies. Basal, resting
+and standard metabolic rates stand side by side, plus `r field_rows` rows of field metabolic
+rate. Cold-blooded animals were measured at different temperatures; we do not correct for
+this. In AnAge, `r anage_weak` of the `r num(f("lifespan")$n)` entries used are rated as less
+reliable ("low" or "questionable"); we keep them.
+
+**The statistics are simple.** We use ordinary least squares. Species are not independent:
+closely related species resemble each other. A regression that accounts for the family tree
+could change slopes and intervals. Other methods (such as the reduced major axis) also give
+other slopes.
+
+**What this means.** Our numbers speak neither clearly for $\tfrac34$ nor clearly for
+$\tfrac23$. They show that the exponent depends on the dataset, the animal class and the mass
+range.
+
+## Findings
+
+- The network model reaches $\tfrac34$ only as a limit. Over `r fmt(decades, 1)` orders of
+  magnitude in mass, one measures `r fmt(apparent_small[["rate"]])` to
+  `r fmt(apparent_large[["rate"]])` in it, depending on position.
+- Mammals: Savage `r est(f("savage"))`, AnimalTraits `r est(f("traits_Mammalia"))`.
+- The Savage mammals are curved: $c_2$ = `r est(quad_term, 3)`.
+- Per animal class the exponents range from `r fmt(min(per_class$slope))` to
+  `r fmt(max(per_class$slope))`; all classes together give a misleading `r est(f("pooled"))`.
+- Maximum lifespan: `r est(f("lifespan"))`, against $\tfrac14$ from the model.
+
+*Reproduce:* `make data`, `make sim`, then `make report`.
+
+[Deutsche Fassung](../organisms.html)
+
+## References
+
+::: {#refs}
+:::

@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::fs;
 
 const LANGS: [&str; 2] = ["de", "en"];
-const REPORTS: [&str; 1] = ["growth"];
+const REPORTS: [&str; 2] = ["growth", "organisms"];
 
 fn read(path: &str) -> String {
     fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR")))

@@ -1,0 +1,313 @@
+---
+title: "Organismen: Wie der Stoffwechsel mit der Größe wächst"
+subtitle: "Das Netzwerk-Modell von West, Brown und Enquist gegen drei offene Datensätze"
+date: today
+lang: de
+bibliography: references.bib
+format:
+  html:
+    embed-resources: true
+    html-math-method:
+      method: mathjax
+      url: /mathjax/tex-chtml-full.js  # self-hosted (make web), no CDN
+    include-in-header: partials/mathjax.html
+    include-after-body: partials/legal.de.html
+    toc: true
+    fig-width: 4.6
+    fig-height: 3.6
+    fig-dpi: 200
+execute:
+  echo: false
+  warning: false
+---
+
+```{r}
+#| include: false
+lang <- "de"
+source(here::here("analysis/R/common.R"))
+knitr::read_chunk(here::here("analysis/R/organisms.R"))
+```
+
+```{r}
+#| label: setup
+```
+
+```{r}
+#| label: clean
+```
+
+```{r}
+#| label: fits
+```
+
+**Die Frage.** Ein Elefant wiegt rund hunderttausendmal so viel wie eine Maus. Er verbraucht
+aber nicht hunderttausendmal so viel Energie, sondern weit weniger. Um wie viel weniger? Die
+bekannteste Antwort ist eine Faustregel: Der Stoffwechsel $B$ wächst mit der Masse $M$ wie
+$B \propto M^{3/4}$ [@kleiber1932]. @west1997 leiten diesen Exponenten $\tfrac34$ aus dem Bau
+des Blutgefäßnetzes ab. Andere finden in Säugetierdaten eher $\tfrac23$ [@white2003].
+
+**Die Antwort.** Das Modell erreicht $\tfrac34$ nur für unendlich große Netze. In den Daten
+hängt der Exponent davon ab, welche Tiere man nimmt. Für `r num(f("savage")$n)` Säugetierarten
+aus der Sammlung von @savage2004 messen wir **`r est(f("savage"))`**, für
+`r f("traits_Mammalia")$n` Säugetiere aus AnimalTraits [@herberstein2022]
+**`r est(f("traits_Mammalia"))`**. Wirft man alle Tierklassen zusammen, steigt er auf
+`r est(f("pooled"))`. Das Höchstalter wächst mit dem Exponenten `r est(f("lifespan"))`,
+nicht mit $\tfrac14$.
+
+**Was du siehst.** Erst das Modell und was es bei endlicher Größe liefert, dann die Daten,
+dann den Streit zwischen $\tfrac23$ und $\tfrac34$, dann die Lebensdauer. Jeder Abschnitt sagt
+zuerst in Worten, worum es geht; die Herleitung lässt sich überspringen. Jeder gemessene
+Exponent steht mit seinem 95-%-Konfidenzintervall (KI) da: dem Bereich, in dem der wahre Wert
+mit hoher Sicherheit liegt, wenn die Annahmen der Regression stimmen.
+
+## Das Modell {#model}
+
+**Warum das wichtig ist.** Jede Zelle braucht Sauerstoff, und das Blut bringt ihn hin. Wenn
+das Netz der Blutgefäße die Energiezufuhr begrenzt, dann bestimmt sein Bau, wie der
+Stoffwechsel mit der Größe wächst.
+
+**Die Annahmen.** @west1997 machen drei Annahmen über dieses Netz:
+
+1. **Es füllt den Raum.** Die Gefäße verzweigen sich, bis jede Zelle in der Nähe einer
+   Kapillare liegt.
+2. **Die Enden sind gleich.** Eine Kapillare ist in der Maus so groß wie im Wal. Mehr Tier
+   heißt mehr Kapillaren, nicht größere.
+3. **Der Transport ist sparsam.** Das Herz muss so wenig Energie wie möglich aufwenden, um das
+   Blut durch das Netz zu pumpen.
+
+Unser Baum hat $N$ Ebenen. Auf jeder Ebene teilt sich ein Gefäß in $n$ Äste, bis unten $n^N$
+Kapillaren liegen. Jede Kapillare versorgt gleich viel Gewebe, also ist der Stoffwechsel
+proportional zur Zahl der Kapillaren. Die Masse setzen wir proportional zum Blutvolumen.
+
+**Die Rechnung.** Raumfüllung heißt: Jede Gefäßlänge schrumpft pro Ebene um den Faktor
+$n^{-1/3}$. Die sparsamste Pumpe verlangt in den großen Gefäßen, dass die Querschnittsfläche
+erhalten bleibt; dort schrumpft der Radius um $n^{-1/2}$. In den engsten Gefäßen nahe den
+Kapillaren dominiert die Reibung (Poiseuille-Strömung); dort schrumpft der Radius um
+$n^{-1/3}$. Summiert man das Volumen aller Ebenen, wächst es für große $N$ wie
+$V \propto n^{4N/3}$. Mit $B \propto n^N$ folgt
+$$
+B \propto V^{3/4} \propto M^{3/4} .
+$$
+Das gilt aber nur, wenn $N$ gegen unendlich geht. Was bei endlichem $N$ herauskommt, zeigt der
+nächste Abschnitt.
+
+## Endliche Größe {#finite-size}
+
+**Warum das wichtig ist.** Echte Tiere haben endlich viele Gefäßebenen. Wenn der Exponent
+erst bei sehr vielen Ebenen $\tfrac34$ erreicht, dann sagt das Modell für echte Tiere etwas
+anderes voraus als $\tfrac34$.
+
+**So liest du das Bild.** Für jeden Baum vergleichen wir zwei Nachbarn mit $N-1$ und $N$
+Ebenen. Der *lokale Exponent* ist die Steigung zwischen ihnen auf der log-log-Skala:
+$\Delta \log B / \Delta \log V$. Die x-Achse ist $N$. Die gestrichelte orange Linie ist
+$\tfrac34$, die gepunktete graue $\tfrac23$. Die vier Kurven sind Bäume mit $n = 2$ oder
+$n = 3$ Ästen und 0, 4 oder 8 Poiseuille-Ebenen. Die blaue Fläche ist so breit, wie die
+Säugetiere in unseren Daten an Masse überspannen: `r fmt(decades, 1)` Zehnerpotenzen.
+
+```{r}
+#| label: network
+#| fig-cap: "Lokaler Exponent von Kapillaren gegen Blutvolumen je Baumgröße N. Gestrichelt ¾, gepunktet ⅔. Blau: die Breite der Massenspanne der Säugetiere."
+#| fig-width: 6.4
+#| fig-height: 4.2
+```
+
+**Die Rechnung.** Mit $V \propto n^{4N/3}$ entspricht ein Faktor $10^{d}$ an Masse
+$\Delta N = \tfrac34 \log_2 10^{d}$ Ebenen im Baum mit $n = 2$. Für $d = `r fmt(decades, 1)`$
+sind das $\Delta N \approx `r fmt(delta_n, 1)`$ Ebenen. Wer die Steigung über so viele Ebenen
+misst, erhält am kleinen Ende der Bäume (Ebene 0 bis `r round(delta_n)`) einen Exponenten von
+`r fmt(apparent_small[["rate"]])`, am großen Ende (Ebene `r max(n2$levels) - round(delta_n)`
+bis `r max(n2$levels)`) dagegen `r fmt(apparent_large[["rate"]])`. Mit Poiseuille-Ebenen
+schießt der lokale Exponent zwischendurch bis `r fmt(overshoot)` über $\tfrac34$ hinaus.
+
+**Was das heißt.** Der Exponent $\tfrac34$ ist ein Grenzwert. Bei endlich vielen Ebenen liegt
+der lokale Exponent darunter oder, mit Poiseuille-Ebenen, zeitweise darüber. Wo auf dieser
+Achse echte Tiere liegen, sagt unser Modell nicht: Die Lage der blauen Fläche ist gesetzt, nur
+ihre Breite kommt aus den Daten. @savage2008 untersuchen solche Korrekturen für endliche
+Größe im WBE-Modell.
+
+## Die Daten {#data}
+
+**Warum das wichtig ist.** Ein Exponent ist nur so gut wie die Daten, aus denen er stammt.
+Wir nutzen drei offene Datensätze:
+
+- die Säugetiersammlung von @savage2004 (Grundumsatz und Masse), wie sie im R-Paket `asbio`
+  liegt;
+- AnimalTraits [@herberstein2022] mit Stoffwechsel und Masse für mehrere Tierklassen;
+- AnAge [@demagalhaes2009] mit dem Höchstalter von Säugetieren.
+
+Wir verwerfen Zeilen ohne Masse oder Wert und Zeilen mit Werten $\le 0$; bei Savage
+zusätzlich die Zeile, die als Wiederholung einer anderen markiert ist. Hat eine Art mehrere
+Messungen, nehmen wir ihr geometrisches Mittel. So zählt jede Art einmal.
+
+```{r}
+#| label: counts
+```
+
+In AnimalTraits passen wir nur Klassen mit mindestens `r min_species` Arten an. Wegfallen
+`r dropped_txt`.
+
+## Kleibers Gesetz {#kleiber}
+
+**Warum das wichtig ist.** @kleiber1932 fand, dass der Stoffwechsel von Säugetieren etwa mit
+$M^{3/4}$ wächst. Das ist die Zahl, die das Modell erklären will. Prüfen wir, was die Daten
+heute zeigen.
+
+**So liest du das Bild.** Jedes Feld ist eine Gruppe, jeder Punkt eine Art. Beide Achsen sind
+logarithmisch (Zehnerlogarithmus). Die schwarze Linie ist die Regressionsgerade; ihre Steigung
+$b$ ist der Exponent. Die gestrichelte orange Linie hat die Steigung $\tfrac34$, die gepunktete
+graue $\tfrac23$; beide laufen durch die Mitte der Punkte.
+
+```{r}
+#| label: kleiber
+#| fig-cap: "Stoffwechsel gegen Masse, je Art ein Punkt. Schwarz: Regressionsgerade. Gestrichelt ¾, gepunktet ⅔."
+#| fig-width: 7
+#| fig-height: 8
+```
+
+**Die Rechnung.** Wir schätzen $\log_{10} B = \log_{10} a + b \log_{10} M$ mit der Methode der
+kleinsten Quadrate. Das Konfidenzintervall von $b$ kommt aus der Regression.
+
+**Was das heißt.**
+
+- Savage, Säugetiere: $b$ = `r est(f("savage"))`. `r verdict(f("savage"))`
+- AnimalTraits, Säugetiere: $b$ = `r est(f("traits_Mammalia"))`. `r verdict(f("traits_Mammalia"))`
+- AnimalTraits, Vögel: $b$ = `r est(f("traits_Aves"))`. `r verdict(f("traits_Aves"))`
+- AnimalTraits, Insekten: $b$ = `r est(f("traits_Insecta"))`. `r verdict(f("traits_Insecta"))`
+- AnimalTraits, Spinnentiere: $b$ = `r est(f("traits_Arachnida"))`. `r verdict(f("traits_Arachnida"))`
+- AnimalTraits, Reptilien: $b$ = `r est(f("traits_Reptilia"))`. `r verdict(f("traits_Reptilia"))`
+
+Die Exponenten liegen zwischen `r fmt(min(per_class$slope))` und
+`r fmt(max(per_class$slope))`. Einen gemeinsamen Wert für alle Klassen sehen wir nicht.
+Insekten, Spinnentiere und Reptilien sind wechselwarm. Ihre Messungen stammen aus
+Temperaturen zwischen `r ecto_temp[1]` und `r ecto_temp[2]` °C, und der Stoffwechsel hängt
+stark von der Temperatur ab. Wir korrigieren das nicht.
+
+### Die Falle des Zusammenlegens {#pooled}
+
+**Warum das wichtig ist.** Wer alle Tiere in einen Topf wirft, bekommt eine Zahl. Sie sieht
+genau aus, misst aber etwas anderes als jede Klasse für sich.
+
+**So liest du das Bild.** Jede Farbe ist eine Klasse mit ihrer eigenen Geraden. Die schwarze
+gestrichelte Linie passt alle `r num(f("pooled")$n)` Arten zusammen an, auch die der
+ausgelassenen Klassen.
+
+```{r}
+#| label: pooled-trap
+#| fig-cap: "AnimalTraits: je Klasse eine Gerade (farbig), alle Klassen zusammen (schwarz gestrichelt)."
+#| fig-width: 6.4
+#| fig-height: 4.6
+```
+
+**Was das heißt.** Zusammen ergibt sich $b$ = `r est(f("pooled"))`, steiler als jede einzelne
+Klasse. Der Grund: Die warmblütigen Klassen (Säugetiere, Vögel) sind zugleich die
+schweren, und sie verbrauchen bei gleicher Masse mehr Energie als wechselwarme Tiere; im Bild
+liegen die Reptilien deutlich unter ihnen. Die gemeinsame Gerade verbindet also
+vor allem *Klassen*, nicht Tiere innerhalb einer Klasse. Ein Exponent über alle Tiere hinweg
+taugt deshalb nicht als Test für $\tfrac34$.
+
+## ⅔ oder ¾? {#two-thirds}
+
+**Warum das wichtig ist.** Zwei Zahlen stehen sich gegenüber. $\tfrac23$ folgt aus einer
+einfachen Überlegung: Ein Körper gibt Wärme über seine Oberfläche ab, und die wächst wie
+$M^{2/3}$. $\tfrac34$ ist Kleibers Wert und die Vorhersage des Netzwerk-Modells. @savage2004
+argumentieren, dass Viertelpotenzen in der Biologie vorherrschen. @white2003 finden dagegen
+für den Grundumsatz von Säugetieren $M^{2/3}$. @kolokotrones2010 zeigen, dass die
+Säugetierdaten auf der log-log-Skala gar keine Gerade bilden, sondern nach oben gekrümmt sind.
+
+**So liest du das Bild.** Jede Zeile ist ein gemessener Exponent mit seinem 95-%-KI. Die
+gepunktete graue Linie ist $\tfrac23$, die gestrichelte orange $\tfrac34$.
+
+```{r}
+#| label: exponents
+#| fig-cap: "Alle gemessenen Exponenten mit 95-%-KI, neben ⅔ (gepunktet) und ¾ (gestrichelt)."
+#| fig-width: 6.4
+#| fig-height: 3.6
+```
+
+Kein einziger Wert entscheidet den Streit. Die beiden Säugetier-Datensätze liegen zwischen
+$\tfrac23$ und $\tfrac34$, aber nicht auf demselben Wert: Savage `r est(f("savage"))`,
+AnimalTraits `r est(f("traits_Mammalia"))`.
+
+**Die Krümmung.** Wir passen die Savage-Säugetiere ein zweites Mal an, jetzt mit einem
+quadratischen Term:
+$$
+\log_{10} B = c_0 + c_1 \log_{10} M + c_2 \left(\log_{10} M\right)^2 .
+$$
+Ist $c_2 > 0$, ist die Kurve nach oben gekrümmt: Kleine Tiere haben einen flacheren Exponenten
+als große.
+
+```{r}
+#| label: curvature
+#| fig-cap: "Savage-Säugetiere: Gerade (blau) und Fit mit Krümmung (orange)."
+```
+
+**Was das heißt.** Für die Savage-Säugetiere ist $c_2$ = `r est(quad_term, 3)`. Die lokale
+Steigung wächst damit von `r fmt(local_slope[1])` bei der leichtesten Art auf
+`r fmt(local_slope[2])` bei der schwersten. Ein einziger Exponent beschreibt diese Daten also
+schlecht. Die AnimalTraits-Säugetiere zeigen dieselbe Richtung nicht klar: Dort ist
+$c_2$ = `r est(quad_traits_term, 3)`. Ob $\tfrac23$ oder $\tfrac34$ „richtig“ ist, hängt so
+auch davon ab, welche Größen in der Stichprobe stecken.
+
+## Lebensdauer {#lifespan}
+
+**Warum das wichtig ist.** Große Tiere leben länger. Das Netzwerk-Modell bietet dafür einen
+Kandidaten an: Im Modell wächst die Zeit, die das Blut für einen Umlauf braucht, wie $M^{1/4}$. Wenn auch das
+Leben in solchen Takten abläuft, sollte die Lebensdauer ähnlich wachsen.
+
+**So liest du das Bild.** Jeder Punkt ist eine Säugetierart aus AnAge. Die x-Achse ist die
+Masse, die y-Achse das höchste bekannte Alter, beide logarithmisch. Blau ist die
+Regressionsgerade, orange gestrichelt die Steigung $\tfrac14$.
+
+```{r}
+#| label: lifespan
+#| fig-cap: "Höchstalter gegen Masse, je Säugetierart ein Punkt. Blau: Regressionsgerade, orange: Steigung ¼."
+```
+
+**Was das heißt.** Das Höchstalter wächst mit $b$ = `r est(f("lifespan"))`. `r if (covers(f("lifespan"), 1/4)) "Das Intervall enthält ¼." else "Das Intervall enthält ¼ nicht."` Zum Vergleich: Im
+Modell geht der Exponent der Umlaufzeit für sehr große Bäume gegen
+`r fmt(time_limit)`; über die Massenspanne der Säugetiere am kleinen Ende der Bäume ergibt
+er `r fmt(apparent_small[["time"]])`. Lebensdauer und Umlaufzeit sind nicht dasselbe. Wir
+stellen die beiden Zahlen nur nebeneinander. Dass das beobachtete Höchstalter flacher wächst,
+heißt nur: Mit dieser Messgröße und diesen Daten zeigt sich $\tfrac14$ nicht.
+
+## Kritik und Grenzen {#criticism}
+
+**Das Modell gilt im Unendlichen.** Wests Netz liefert $\tfrac34$ nur, wenn die Zahl der
+Ebenen gegen unendlich geht. Echte Tiere sind endlich. Unser Baum zeigt, dass der Exponent über
+`r fmt(decades, 1)` Zehnerpotenzen Masse deutlich von $\tfrac34$ abweichen kann, je nachdem, wo
+auf dem Baum man misst. @savage2008 untersuchen diese Korrekturen für endliche Größe.
+
+**Die Daten mischen.** AnimalTraits sammelt Messungen aus vielen Studien. Grundumsatz,
+Ruheumsatz und Standardumsatz stehen nebeneinander, dazu `r field_rows` Zeilen mit
+Feldstoffwechsel. Wechselwarme Tiere wurden bei verschiedenen Temperaturen gemessen; wir
+korrigieren das nicht. In AnAge gelten `r anage_weak` der `r num(f("lifespan")$n)` genutzten
+Einträge als wenig verlässlich („low“ oder „questionable“); wir behalten sie.
+
+**Die Statistik ist einfach.** Wir nutzen die Methode der kleinsten Quadrate. Arten sind nicht
+unabhängig: Nah verwandte Arten ähneln sich. Eine Regression, die den Stammbaum
+berücksichtigt, könnte Steigungen und Intervalle verändern. Andere Verfahren (etwa die reduzierte
+Hauptachse) liefern zudem andere Steigungen.
+
+**Was das heißt.** Unsere Zahlen sprechen weder klar für $\tfrac34$ noch klar für $\tfrac23$.
+Sie zeigen, dass der Exponent von Datensatz, Tierklasse und Massenbereich abhängt.
+
+## Befund
+
+- Das Netzwerk-Modell erreicht $\tfrac34$ nur als Grenzwert. Über `r fmt(decades, 1)`
+  Zehnerpotenzen Masse misst man darin je nach Lage `r fmt(apparent_small[["rate"]])` bis
+  `r fmt(apparent_large[["rate"]])`.
+- Säugetiere: Savage `r est(f("savage"))`, AnimalTraits `r est(f("traits_Mammalia"))`.
+- Die Savage-Säugetiere sind gekrümmt: $c_2$ = `r est(quad_term, 3)`.
+- Je Tierklasse liegen die Exponenten zwischen `r fmt(min(per_class$slope))` und
+  `r fmt(max(per_class$slope))`; alle Klassen zusammen ergeben irreführende
+  `r est(f("pooled"))`.
+- Höchstalter: `r est(f("lifespan"))`, gegen $\tfrac14$ aus dem Modell.
+
+*Reproduzieren:* `make data`, `make sim`, dann `make report`.
+
+[English version](en/organisms.html)
+
+## Literatur
+
+::: {#refs}
+:::

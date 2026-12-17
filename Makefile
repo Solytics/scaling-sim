@@ -41,7 +41,7 @@ data:
 	done
 
 # Reports in German (analysis/*.qmd) and English (analysis/en/*.qmd); code in analysis/R/
-REPORTS := growth
+REPORTS := growth organisms
 
 report:
 	for r in $(REPORTS); do \
