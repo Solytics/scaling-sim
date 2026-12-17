@@ -1,0 +1,341 @@
+---
+title: "Cities: does the economy grow faster than the population?"
+subtitle: "Bettencourt's encounter model against OECD, German and US data"
+date: today
+lang: en
+bibliography: ../references.bib
+format:
+  html:
+    embed-resources: true
+    html-math-method:
+      method: mathjax
+      url: /mathjax/tex-chtml-full.js  # self-hosted by Plan 4's web build, no CDN
+    include-in-header: ../partials/mathjax.html
+    include-after-body: ../partials/legal.en.html
+    toc: true
+    fig-width: 4.6
+    fig-height: 3.6
+    fig-dpi: 200
+execute:
+  echo: false
+  warning: false
+---
+
+```{r}
+#| include: false
+lang <- "en"
+source(here::here("analysis/R/common.R"))
+knitr::read_chunk(here::here("analysis/R/cities.R"))
+```
+
+```{r}
+#| label: setup
+```
+
+```{r}
+#| label: clean
+```
+
+```{r}
+#| label: fits
+```
+
+**The question.** One city has twice as many inhabitants as another. Does it produce twice as
+much? Does it need twice as many roads? @bettencourt2007 found in US data that economic output
+and inventions grow faster than population, with an exponent around 1.15, while infrastructure
+grows more slowly, around 0.85. @bettencourt2013 derives such exponents from a model in which
+people meet in space.
+
+**The answer.** The direction holds up; the exact number does not. Across
+`r n_countries[["gdp"]]` OECD countries, each country with its own level, GDP grows with
+**`r est(oecd_fe$gdp)`**, patents with **`r est(oecd_fe$patents)`**, built-up area with
+**`r est(oecd_fe$area)`**. But single countries differ. Whether the German value can be told
+apart from 1 depends on how the city is delineated. And with a different model for the
+scatter, a linear law fits the German Kreise just as well.
+
+**What you will see.** First the model and what our simulation can show about it, then the
+data, then output and patents, then roads and area. After that, three objections: how cities
+are delineated, how the values scatter, and how much size explains at all. Every measured
+exponent comes with its 95 % confidence interval (CI): the range in which the true value lies
+with high confidence, if the assumptions of the regression hold. Next to it stand the model's
+value and 1, which means "grows exactly with population".
+
+## The model {#model}
+
+**Why it matters.** An exponent without a mechanism is just a curve. @bettencourt2013 proposes
+a mechanism: what a city produces comes from encounters between people. How many encounters
+there are depends on how densely the city is built.
+
+**The assumptions.** A city with $N$ inhabitants:
+
+1. **Its area grows as $A \propto N^{\alpha}$.** For cities in which everyone can reach every
+   part of the city, Bettencourt derives $\alpha = \tfrac23$: large cities become denser.
+2. **The road network grows with the city.** It connects all inhabitants without paving the
+   whole area. Its length grows as $N^{(1+\alpha)/2}$, so as $N^{5/6}$ for
+   $\alpha = \tfrac23$.
+3. **Everyone travels the same distance.** People on the move meet others. The denser the
+   network, the more encounters per distance. Encounters grow as $N^{(3-\alpha)/2}$, so as
+   $N^{7/6}$ for $\alpha = \tfrac23$.
+4. **Output follows encounters.** GDP, patents and wages grow like the number of encounters.
+
+**Our simulation.** `r nrow(filter(sim, alpha == a_23))` cities from `r num(sim_sizes[1])` to
+`r num(sim_sizes[2])` inhabitants for each value of $\alpha$. The inhabitants settle at random
+in a disc of area $n^{\alpha}$. The roads form the shortest tree that connects them all. Every
+inhabitant walks a fixed distance along the roads; each step to a neighbour counts as one
+encounter.
+
+**The warning.** We set the area $n^{\alpha}$ by hand. The simulation therefore cannot show
+that real cities have $\alpha = \tfrac23$. It only shows: *if* the area grows like this, then
+network and encounters follow from geometry. The exponents are built in, not discovered.
+
+**How to read the figure.** Each row is a quantity of the simulated cities. Blue is the
+measured exponent with its 95 % CI, the orange cross is the value from theory. The dotted line
+is 1.
+
+```{r}
+#| label: model
+#| fig-cap: "Simulation: measured exponents (blue, 95 % CI) next to theory (orange): α, (1+α)/2 and (3−α)/2."
+#| fig-width: 6.4
+#| fig-height: 3.4
+```
+
+**What this means.** With $\alpha = `r fmt(a_23, 3)`$ the network grows with
+`r est(s(a_23, "network"), 3)` against `r fmt(s(a_23, "network")$theory, 3)` from theory, the
+encounters with `r est(s(a_23, "interactions"), 3)` against
+`r fmt(s(a_23, "interactions")$theory, 3)`. With $\alpha = 1$, the same density in every
+city, everything grows linearly: encounters with `r est(s(1, "interactions"), 3)`. In this
+model, more output per head arises only because large cities are denser.
+
+## The data {#data}
+
+**Why it matters.** Where does a city end? To compare cities, you have to draw their borders
+the same way everywhere. Otherwise you measure administrative borders, not cities.
+
+**The delineation.** The OECD uses *functional urban areas* (FUAs) [@dijkstra2019]: a densely
+populated core plus the surrounding area from which many people commute into it. The same rule
+applies in every country. We take the data from the OECD database of metropolitan areas
+[@oecd2025fua].
+
+**The join.** Every FUA has an id, such as `DE001F` for
+`r names_by_id$name[names_by_id$id == "DE001F"]`. We compute population as GDP divided by GDP
+per head, both from the same year and for the same id. Patents and built-up area are joined by
+id and year. The code stops if an id belongs to different city names in two files. For each
+quantity we take the year with the most FUAs that have both values: GDP
+`r oecd_year[["gdp"]]`, patents `r oecd_year[["patents"]]`, built-up area
+`r oecd_year[["area"]]`.
+
+**What is dropped.** We drop every row without population, without a value, or with a value
+$\le 0$, because its logarithm does not exist.
+
+```{r}
+#| label: drops
+```
+
+The patent and area files know more FUAs than the GDP file. That is why
+`r num(d_row(tr("OECD: Patente", "OECD: patents"))$no_pop)` patent rows and
+`r num(d_row(tr("OECD: bebaute Fläche", "OECD: built-up area"))$no_pop)` area rows lack a
+population. For the US roads, `r d_row(tr("USA: Straßenmeilen", "USA: road miles"))$no_pop`
+rows lack the population and `r d_row(tr("USA: Straßenmeilen", "USA: road miles"))$missing`
+the length. In Shalizi's data,
+`r d_row(tr("USA: BIP je Kopf (Shalizi)", "USA: GDP per head (Shalizi)"))$no_pop` metros carry
+different ids in the two files; we do not match them by hand.
+
+**The rule for countries.** Prices, wages and statistical offices differ from country to
+country. Throw all FUAs into one regression and you measure these differences too. So we give
+each country its own level (*country fixed effects*) and measure only how size acts *within* a
+country:
+$$
+\log Y_i = \beta \log N_i + c_{\text{country}(i)} + \varepsilon_i .
+$$
+In addition, we fit every country with at least `r min_fuas` FUAs on its own.
+
+## Output and patents {#outputs}
+
+**Why it matters.** This is the core claim: large cities are more productive and more inventive
+per head. If $\beta$ lies above 1, output grows faster than population.
+
+**How to read the first figure.** Each point is an FUA. Each value has its country's mean
+removed, so you see only what happens within countries. Black is the regression line, dotted
+the slope 1.
+
+```{r}
+#| label: oecd-scatter
+#| fig-cap: "OECD FUAs, each country's mean removed. Black: regression line, dotted: slope 1."
+#| fig-width: 7
+#| fig-height: 3
+```
+
+**How to read the second figure.** Each row is an exponent with its 95 % CI, the number of
+FUAs in brackets. Black: all countries with country fixed effects. Blue: single countries.
+Dashed are the model's values, $\tfrac56$ and $\tfrac76$, dotted is 1.
+
+```{r}
+#| label: oecd
+#| fig-cap: "Exponents with 95 % CI per quantity: all countries with fixed effects (black) and countries with at least 20 FUAs (blue). Dashed 5/6 and 7/6, dotted 1. OECD country codes."
+#| fig-width: 6.4
+#| fig-height: 7.5
+```
+
+**What this means.**
+
+- **GDP:** $\beta$ = `r est(oecd_fe$gdp)` from `r num(oecd_fe$gdp$n)` FUAs. Model: $\tfrac76$.
+  `r verdict(oecd_fe$gdp, 7 / 6, "7/6")` Single countries lie between
+  `r fmt(country_range("gdp")[1])` and `r fmt(country_range("gdp")[2])`. For
+  `r and_list(cname(holds_one("gdp")))` the interval contains 1.
+- **Patents:** $\beta$ = `r est(oecd_fe$patents)` from `r num(oecd_fe$patents$n)` FUAs. Model:
+  $\tfrac76$. `r verdict(oecd_fe$patents, 7 / 6, "7/6")` The interval is wider than for GDP;
+  per country its width ranges from `r fmt(min(width(filter(oecd_countries, indicator == "patents"))))`
+  to `r fmt(max(width(filter(oecd_countries, indicator == "patents"))))`. For
+  `r and_list(cname(holds_one("patents")))` it contains 1.
+- **USA, GDP `r us_year`:** $\beta$ = `r est(us$gdp)` from `r num(us$gdp$n)` metro areas
+  [data of @leitao2016]. `r verdict(us$gdp, 7 / 6, "7/6")`
+
+Patents grow more steeply than GDP, as @bettencourt2007 report. But patents are rare and
+fluctuate strongly. The value 1.15 from the 2007 study is one estimate among many, not a law of
+nature.
+
+## Roads and area {#infrastructure}
+
+**Why it matters.** The model predicts that large cities need less infrastructure per head:
+the network grows with $N^{5/6}$, the area with $N^{2/3}$.
+
+**How to read the figure.** Left GDP, right the road miles of US urban areas, one point per
+city. Both axes logarithmic, black the regression line.
+
+```{r}
+#| label: usa
+#| fig-cap: "USA 2013: GDP of metro areas and road miles of urban areas against population."
+#| fig-width: 7
+#| fig-height: 3.4
+```
+
+**What this means.**
+
+- **Roads, USA:** $\beta$ = `r est(us$roads)` from `r num(us$roads$n)` urban areas. Model:
+  $\tfrac56$. `r verdict(us$roads, 5 / 6, "5/6")`
+- **Built-up area, OECD:** $\beta$ = `r est(oecd_fe$area)` from `r num(oecd_fe$area$n)` FUAs.
+  The interval contains $\tfrac56$ but neither $\tfrac23$ nor 1. Every single country lies
+  below 1, between `r fmt(country_range("area")[1])` and `r fmt(country_range("area")[2])`.
+
+**The tension.** The model predicts $\tfrac23$ for the *area* and $\tfrac56$ for the
+*network*. Yet built-up area grows like the network, not like the model's area. Two readings
+are possible. Either built-up area (houses, roads, car parks) measures infrastructure more
+than the space in which people move. Or the assumption $A \propto N^{2/3}$ does not hold for
+these cities. Plug the measured value $\alpha = `r fmt(alpha_obs)`$ into the model and it
+expects `r fmt(net_pred)` for the network and `r fmt(int_pred)` for encounters. The US roads
+lie below that at `r fmt(us$roads$slope)`, the GDP of OECD FUAs above it at
+`r fmt(oecd_fe$gdp$slope)`. Our data do not decide between the readings. So 0.85 is not a
+fixed value either.
+
+## Delineation {#delineation}
+
+**Why it matters.** @arcaute2015 show for England and Wales: depending on how you draw city
+borders, the exponents change, down to linear growth. @altmann2020 explains this with
+encounters that reach across city borders. We compare two delineations of the same German
+cities.
+
+**The data.** The `r num(nrow(kreise))` Kreise (districts and district-free cities), with GDP
+and population from the statistical offices [@vgrdl2025], in the latest year for which every
+Kreis has values: `r kreis_year`. Berlin and Hamburg are a federal state and a Kreis at once;
+we count them. Against them, the `r nrow(de_fuas)` German FUAs of the OECD from
+`r oecd_year[["gdp"]]`. Kreise are administration: Munich city and the district of Munich are
+two Kreise, but one FUA. The Kreise range from `r num(round(min(kreise$x), -3))` to
+`r num(round(max(kreise$x), -3))` inhabitants, the FUAs from
+`r num(round(min(de_fuas$x), -3))` to `r num(round(max(de_fuas$x), -3))`.
+
+```{r}
+#| label: delineation
+#| fig-cap: "Germany: GDP against population for Kreise (left) and FUAs (right). Black: regression line."
+#| fig-width: 7
+#| fig-height: 3.4
+```
+
+**What this means.**
+
+- **Kreise `r kreis_year`:** $\beta$ = `r est(kreis_fit, 3)`. `r verdict(kreis_fit, 7 / 6, "7/6")`
+- **FUAs `r oecd_year[["gdp"]]`:** $\beta$ = `r est(fua_de, 3)`. `r verdict(fua_de, 7 / 6, "7/6")`
+
+The two intervals overlap; in Germany the delineation shifts the exponent little. Both lie
+close to 1 and below $\tfrac76$. But whether the interval contains 1 depends on the
+delineation. Year and currency differ (euros against dollars at purchasing power parity); the
+unit does not change the exponent, the year hardly does.
+
+## Fluctuations {#fluctuations}
+
+**Why it matters.** The straight line on the log-log scale assumes that values scatter around
+it equally everywhere. @leitao2016 show: if that is false, estimate and test can mislead, and
+whether an exponent lies above 1 then depends on the model for the scatter.
+
+**The model.** Leitão and colleagues let the scatter grow with size. The value $y$ of a city
+with $x$ inhabitants is log-normally distributed with
+$$
+\mathrm{E}[y] = A\,x^{\beta}, \qquad \mathrm{Var}[y] = \gamma\,\mathrm{E}[y]^{\delta} .
+$$
+With $\delta = 2$ every city scatters equally in relative terms; that matches the simple
+straight line. We estimate $A, \beta, \gamma, \delta$ by maximum likelihood (ML) and compare
+with the same model at fixed $\beta = 1$. The criterion is the BIC: it rewards the better fit
+and penalises every extra parameter. $\Delta\text{BIC} > 0$ favours $\beta \ne 1$; as a rule of
+thumb, a value below 2 means no clear difference, above 10 a strong one.
+
+```{r}
+#| label: leitao
+```
+
+**What this means.** In all four datasets $\delta < 2$: large cities scatter less, in relative
+terms, than small ones. For the three US datasets the BIC favours $\beta \ne 1$: GDP
+$\Delta\text{BIC}$ = `r fmt(lf("us_gdp")$dbic, 1)`, roads `r fmt(lf("us_roads")$dbic, 1)`,
+patents `r fmt(lf("us_patents")$dbic, 1)`. For the German Kreise $\Delta\text{BIC}$ =
+`r sfmt(lf("kreise")$dbic, 1)`: a linear law fits there just as well. The ML interval
+`r est(lf("kreise"), 3)` lies just above 1, but the gain in fit does not justify the extra
+parameter. For US patents the exponent drops from `r fmt(lf("us_patents")$ols)` (OLS) to
+`r est(lf("us_patents"))` (ML).
+
+A check: draw data from the model itself with $\beta = 1.15$, and our estimate returns
+`r est(synth)`.
+
+## Hierarchy {#hierarchy}
+
+**Why it matters.** If size drives productivity, it should also explain a large part of the
+differences between cities. @shalizi2011 tests this on US data from `r shalizi_year` and finds:
+it explains little. @bettencourt2010 themselves stress that the deviations from the line tell
+a lot about single cities.
+
+**How to read the figure.** Each point is a US metro area in `r shalizi_year`. The x-axis is
+population, the y-axis GDP per head.
+
+```{r}
+#| label: shalizi
+#| fig-cap: "USA 2006: GDP per head against population, one point per metro area. Black: regression line."
+```
+
+**What this means.** GDP per head grows with the slope `r est(shalizi_slope)`, which
+corresponds to $\beta$ = `r fmt(1 + shalizi_slope$slope)`. But population explains only
+`r pct(shalizi_r2)` of the spread in log GDP per head ($R^2$, from `r num(nrow(shalizi))`
+metros). The rest depends on other things, such as which industries a city hosts. Shalizi
+argues that such data also fit models without a scaling law.
+
+## Findings {#findings}
+
+- The encounter model gives $\tfrac56$ and $\tfrac76$ because area is built in as $N^{2/3}$. In
+  the simulation: network `r est(s(a_23, "network"), 3)`, encounters
+  `r est(s(a_23, "interactions"), 3)`.
+- OECD with country fixed effects: GDP `r est(oecd_fe$gdp)`, patents `r est(oecd_fe$patents)`,
+  built-up area `r est(oecd_fe$area)`.
+- USA `r us_year`: GDP `r est(us$gdp)`, roads `r est(us$roads)`.
+- The interval for built-up area contains $\tfrac56$, not $\tfrac23$: it grows like the
+  model's network, not like its area.
+- Germany: Kreise `r est(kreis_fit, 3)`, FUAs `r est(fua_de, 3)`.
+- With Leitão's model for the scatter, $\beta \ne 1$ holds for the US data but not for the
+  German Kreise.
+- Population explains `r pct(shalizi_r2)` of the differences in GDP per head across US metros
+  in `r shalizi_year`.
+- Neither 1.15 nor 0.85 is thereby confirmed. They describe a direction, not a constant.
+
+*Reproduce:* `make data`, `make sim`, then `make report`.
+
+[Deutsche Fassung](../cities.html)
+
+## References
+
+::: {#refs}
+:::

@@ -1,0 +1,345 @@
+---
+title: "Städte: Wächst die Wirtschaft schneller als die Einwohnerzahl?"
+subtitle: "Bettencourts Begegnungsmodell gegen Daten der OECD, aus Deutschland und den USA"
+date: today
+lang: de
+bibliography: references.bib
+format:
+  html:
+    embed-resources: true
+    html-math-method:
+      method: mathjax
+      url: /mathjax/tex-chtml-full.js  # self-hosted by Plan 4's web build, no CDN
+    include-in-header: partials/mathjax.html
+    include-after-body: partials/legal.de.html
+    toc: true
+    fig-width: 4.6
+    fig-height: 3.6
+    fig-dpi: 200
+execute:
+  echo: false
+  warning: false
+---
+
+```{r}
+#| include: false
+lang <- "de"
+source(here::here("analysis/R/common.R"))
+knitr::read_chunk(here::here("analysis/R/cities.R"))
+```
+
+```{r}
+#| label: setup
+```
+
+```{r}
+#| label: clean
+```
+
+```{r}
+#| label: fits
+```
+
+**Die Frage.** Eine Stadt hat doppelt so viele Einwohner wie eine andere. Erwirtschaftet sie
+doppelt so viel? Braucht sie doppelt so viele Straßen? @bettencourt2007 fanden in Daten aus den
+USA: Wirtschaftsleistung und Erfindungen wachsen schneller als die Einwohnerzahl, mit einem
+Exponenten um 1,15; Infrastruktur wächst langsamer, um 0,85. @bettencourt2013 leitet solche
+Exponenten aus einem Modell ab, in dem Menschen sich im Raum begegnen.
+
+**Die Antwort.** Die Richtung bestätigt sich, die genaue Zahl nicht. Über
+`r n_countries[["gdp"]]` OECD-Länder hinweg, jedes Land mit eigenem Niveau, wächst das BIP mit
+**`r est(oecd_fe$gdp)`**, Patente mit **`r est(oecd_fe$patents)`**, die bebaute Fläche mit
+**`r est(oecd_fe$area)`**. Doch einzelne Länder weichen ab. An der Abgrenzung der Stadt hängt,
+ob sich der deutsche Wert von 1 unterscheiden lässt. Und mit einem anderen Modell für die
+Streuung passt für die deutschen Kreise ein lineares Gesetz ebenso gut.
+
+**Was du siehst.** Erst das Modell und was unsere Simulation davon zeigen kann, dann die
+Daten, dann Wirtschaft und Patente, dann Straßen und Fläche. Danach drei Einwände: die
+Abgrenzung der Stadt, die Streuung der Werte und die Frage, wie viel die Größe überhaupt
+erklärt. Jeder gemessene Exponent steht mit seinem 95-%-Konfidenzintervall (KI) da: dem
+Bereich, in dem der wahre Wert mit hoher Sicherheit liegt, wenn die Annahmen der Regression
+stimmen. Daneben steht der Wert des Modells und die 1, die für „wächst genau mit der
+Einwohnerzahl“ steht.
+
+## Das Modell {#model}
+
+**Warum das wichtig ist.** Ein Exponent ohne Mechanismus ist nur eine Kurve. @bettencourt2013
+schlägt einen Mechanismus vor: Was eine Stadt hervorbringt, entsteht aus Begegnungen zwischen
+Menschen. Wie viele Begegnungen es gibt, hängt davon ab, wie dicht die Stadt gebaut ist.
+
+**Die Annahmen.** Eine Stadt mit $N$ Einwohnern:
+
+1. **Ihre Fläche wächst wie $A \propto N^{\alpha}$.** Für Städte, in denen jeder jeden Teil der
+   Stadt erreichen kann, leitet Bettencourt $\alpha = \tfrac23$ her: Große Städte werden
+   dichter.
+2. **Das Straßennetz wächst mit der Stadt.** Es verbindet alle Einwohner, ohne die Fläche zu
+   pflastern. Seine Länge wächst wie $N^{(1+\alpha)/2}$, für $\alpha = \tfrac23$ also wie
+   $N^{5/6}$.
+3. **Jeder legt gleich viel Weg zurück.** Wer unterwegs ist, trifft andere. Je dichter das
+   Netz, desto mehr Begegnungen pro Weg. Die Begegnungen wachsen wie $N^{(3-\alpha)/2}$, für
+   $\alpha = \tfrac23$ also wie $N^{7/6}$.
+4. **Leistung folgt Begegnungen.** BIP, Patente und Löhne wachsen wie die Zahl der
+   Begegnungen.
+
+**Unsere Simulation.** `r nrow(filter(sim, alpha == a_23))` Städte von `r num(sim_sizes[1])` bis
+`r num(sim_sizes[2])` Einwohnern je Wert von $\alpha$. Die Einwohner siedeln zufällig in einer
+Kreisscheibe der Fläche $n^{\alpha}$. Die Straßen bilden den kürzesten Baum, der alle verbindet.
+Jeder Einwohner läuft auf den Straßen eine feste Strecke ab; jeder Schritt zu einem Nachbarn
+zählt als eine Begegnung.
+
+**Die Warnung.** Die Fläche $n^{\alpha}$ setzen wir von Hand. Die Simulation kann deshalb nicht
+zeigen, dass echte Städte $\alpha = \tfrac23$ haben. Sie zeigt nur: *Wenn* die Fläche so wächst,
+dann folgen Netz und Begegnungen aus der Geometrie. Die Exponenten sind eingebaut, nicht
+entdeckt.
+
+**So liest du das Bild.** Jede Zeile ist eine Größe der simulierten Städte. Blau ist der
+gemessene Exponent mit 95-%-KI, das orange Kreuz der Wert der Theorie. Die gepunktete Linie
+ist 1.
+
+```{r}
+#| label: model
+#| fig-cap: "Simulation: gemessene Exponenten (blau, 95-%-KI) neben der Theorie (orange): α, (1+α)/2 und (3−α)/2."
+#| fig-width: 6.4
+#| fig-height: 3.4
+```
+
+**Was das heißt.** Mit $\alpha = `r fmt(a_23, 3)`$ wächst das Netz mit
+`r est(s(a_23, "network"), 3)` gegen `r fmt(s(a_23, "network")$theory, 3)` aus der Theorie, die
+Begegnungen mit `r est(s(a_23, "interactions"), 3)` gegen
+`r fmt(s(a_23, "interactions")$theory, 3)`. Mit $\alpha = 1$, also gleicher Dichte in jeder
+Stadt, wächst alles linear: Begegnungen mit `r est(s(1, "interactions"), 3)`. Mehr
+Leistung pro Kopf entsteht in diesem Modell nur, weil große Städte dichter sind.
+
+## Die Daten {#data}
+
+**Warum das wichtig ist.** Wo hört eine Stadt auf? Wer Städte vergleicht, muss sie überall
+gleich abgrenzen. Sonst misst man Verwaltungsgrenzen statt Städte.
+
+**Die Abgrenzung.** Die OECD nutzt *funktionale Stadtgebiete* (Functional Urban Areas, FUAs)
+[@dijkstra2019]: einen dicht besiedelten Kern und das Umland, aus dem viele Menschen dorthin
+pendeln. Dieselbe Regel gilt in jedem Land. Die Daten holen wir aus der OECD-Datenbank der
+Stadtgebiete [@oecd2025fua].
+
+**Die Verknüpfung.** Jedes FUA hat eine Kennung, etwa `DE001F` für `r names_by_id$name[names_by_id$id == "DE001F"]`. Die Einwohnerzahl
+berechnen wir als BIP geteilt durch BIP je Kopf, beide aus demselben Jahr und für dieselbe
+Kennung. Patente und bebaute Fläche verbinden wir über Kennung und Jahr. Der Code bricht ab,
+wenn eine Kennung in zwei Dateien zu verschiedenen Städtenamen gehört. Je Größe nehmen wir das
+Jahr mit den meisten FUAs, für die beide Werte vorliegen: BIP `r oecd_year[["gdp"]]`,
+Patente `r oecd_year[["patents"]]`, bebaute Fläche `r oecd_year[["area"]]`.
+
+**Was wegfällt.** Wir verwerfen jede Zeile ohne Einwohnerzahl, ohne Wert oder mit einem Wert
+$\le 0$, denn den Logarithmus davon gibt es nicht.
+
+```{r}
+#| label: drops
+```
+
+Die Patent- und Flächendateien kennen mehr FUAs als die BIP-Datei. Darum fehlen
+`r num(d_row(tr("OECD: Patente", "OECD: patents"))$no_pop)` Patentzeilen und
+`r num(d_row(tr("OECD: bebaute Fläche", "OECD: built-up area"))$no_pop)` Flächenzeilen die
+Einwohnerzahl. Bei den US-Straßen fehlt in `r d_row(tr("USA: Straßenmeilen", "USA: road miles"))$no_pop`
+Zeilen die Einwohnerzahl und in `r d_row(tr("USA: Straßenmeilen", "USA: road miles"))$missing`
+die Länge. Bei Shalizis Daten haben
+`r d_row(tr("USA: BIP je Kopf (Shalizi)", "USA: GDP per head (Shalizi)"))$no_pop` Regionen in
+beiden Dateien verschiedene Kennungen; wir ordnen sie nicht von Hand zu.
+
+**Die Regel für Länder.** Preise, Löhne und Statistikämter unterscheiden sich von Land zu
+Land. Wer alle FUAs in eine Regression wirft, misst auch diese Unterschiede. Wir geben deshalb
+jedem Land sein eigenes Niveau (*Länder-Fixeffekte*) und messen nur, wie die Größe *innerhalb*
+eines Landes wirkt:
+$$
+\log Y_i = \beta \log N_i + c_{\text{Land}(i)} + \varepsilon_i .
+$$
+Zusätzlich passen wir jedes Land mit mindestens `r min_fuas` FUAs einzeln an.
+
+## Wirtschaft und Patente {#outputs}
+
+**Warum das wichtig ist.** Das ist die Kernaussage: Große Städte sind pro Kopf produktiver und
+erfinderischer. Liegt $\beta$ über 1, wächst die Leistung schneller als die Einwohnerzahl.
+
+**So liest du das erste Bild.** Je Punkt ein FUA. Von jedem Wert ist das Mittel seines Landes
+abgezogen; so sieht man nur, was innerhalb der Länder passiert. Schwarz ist die
+Regressionsgerade, gepunktet die Steigung 1.
+
+```{r}
+#| label: oecd-scatter
+#| fig-cap: "OECD-FUAs, je Land um das Landesmittel bereinigt. Schwarz: Regressionsgerade, gepunktet: Steigung 1."
+#| fig-width: 7
+#| fig-height: 3
+```
+
+**So liest du das zweite Bild.** Jede Zeile ist ein Exponent mit 95-%-KI, in Klammern die Zahl
+der FUAs. Schwarz: alle Länder mit Länder-Fixeffekten. Blau: einzelne Länder. Gestrichelt
+stehen die Werte des Modells, $\tfrac56$ und $\tfrac76$, gepunktet die 1.
+
+```{r}
+#| label: oecd
+#| fig-cap: "Exponenten mit 95-%-KI je Größe: alle Länder mit Fixeffekten (schwarz) und Länder mit mindestens 20 FUAs (blau). Gestrichelt 5/6 und 7/6, gepunktet 1. Länderkürzel der OECD."
+#| fig-width: 6.4
+#| fig-height: 7.5
+```
+
+**Was das heißt.**
+
+- **BIP:** $\beta$ = `r est(oecd_fe$gdp)` aus `r num(oecd_fe$gdp$n)` FUAs. Modell: $\tfrac76$.
+  `r verdict(oecd_fe$gdp, 7 / 6, "7/6")` Einzelne Länder liegen zwischen
+  `r fmt(country_range("gdp")[1])` und `r fmt(country_range("gdp")[2])`. Für
+  `r and_list(cname(holds_one("gdp")))` enthält das Intervall die 1.
+- **Patente:** $\beta$ = `r est(oecd_fe$patents)` aus `r num(oecd_fe$patents$n)` FUAs. Modell:
+  $\tfrac76$. `r verdict(oecd_fe$patents, 7 / 6, "7/6")` Das Intervall ist breiter als beim
+  BIP; je Land reicht seine Breite von `r fmt(min(width(filter(oecd_countries, indicator == "patents"))))`
+  bis `r fmt(max(width(filter(oecd_countries, indicator == "patents"))))`. Für
+  `r and_list(cname(holds_one("patents")))` enthält es die 1.
+- **USA, BIP `r us_year`:** $\beta$ = `r est(us$gdp)` aus `r num(us$gdp$n)` Metropolregionen
+  [Daten von @leitao2016]. `r verdict(us$gdp, 7 / 6, "7/6")`
+
+Patente wachsen steiler als das BIP, so wie es @bettencourt2007 berichten. Doch Patente sind
+selten und schwanken stark. Der Wert 1,15 aus der Studie von 2007 ist eine Schätzung unter
+vielen, kein Naturgesetz.
+
+## Straßen und Fläche {#infrastructure}
+
+**Warum das wichtig ist.** Das Modell sagt voraus, dass große Städte pro Kopf weniger
+Infrastruktur brauchen: Das Netz wächst mit $N^{5/6}$, die Fläche mit $N^{2/3}$.
+
+**So liest du das Bild.** Links das BIP, rechts die Straßenmeilen der US-Stadtgebiete, je Punkt
+eine Stadt. Beide Achsen logarithmisch, schwarz die Regressionsgerade.
+
+```{r}
+#| label: usa
+#| fig-cap: "USA 2013: BIP der Metropolregionen und Straßenmeilen der Stadtgebiete gegen die Einwohnerzahl."
+#| fig-width: 7
+#| fig-height: 3.4
+```
+
+**Was das heißt.**
+
+- **Straßen, USA:** $\beta$ = `r est(us$roads)` aus `r num(us$roads$n)` Stadtgebieten. Modell:
+  $\tfrac56$. `r verdict(us$roads, 5 / 6, "5/6")`
+- **Bebaute Fläche, OECD:** $\beta$ = `r est(oecd_fe$area)` aus `r num(oecd_fe$area$n)` FUAs.
+  Das Intervall enthält $\tfrac56$, aber weder $\tfrac23$ noch 1. Jedes einzelne Land liegt
+  unter 1, zwischen `r fmt(country_range("area")[1])` und `r fmt(country_range("area")[2])`.
+
+**Die Spannung.** Das Modell sagt für die *Fläche* $\tfrac23$ voraus und für das *Netz*
+$\tfrac56$. Die bebaute Fläche wächst aber wie das Netz, nicht wie die Fläche des Modells. Zwei
+Lesarten sind möglich. Entweder misst die bebaute Fläche (Häuser, Straßen, Parkplätze) eher
+Infrastruktur als den Raum, in dem sich Menschen bewegen. Oder die Annahme
+$A \propto N^{2/3}$ stimmt für diese Städte nicht. Setzt man den gemessenen Wert
+$\alpha = `r fmt(alpha_obs)`$ ins Modell ein, erwartet es für das Netz
+`r fmt(net_pred)` und für die Begegnungen `r fmt(int_pred)`. Die US-Straßen liegen mit
+`r fmt(us$roads$slope)` darunter, das BIP der OECD-FUAs mit `r fmt(oecd_fe$gdp$slope)` darüber.
+Unsere Daten entscheiden nicht zwischen den Lesarten. Auch 0,85 ist deshalb kein fester Wert.
+
+## Die Abgrenzung {#delineation}
+
+**Warum das wichtig ist.** @arcaute2015 zeigen für England und Wales: Je nachdem, wie man die
+Grenzen der Städte zieht, ändern sich die Exponenten, bis hin zu linearem Wachstum.
+@altmann2020 erklärt das mit Begegnungen, die über Stadtgrenzen hinweg reichen. Wir
+vergleichen zwei Abgrenzungen derselben deutschen Städte.
+
+**Die Daten.** Die `r num(nrow(kreise))` Kreise und kreisfreien Städte, mit BIP und Einwohnern
+von den Statistischen Ämtern [@vgrdl2025], im letzten Jahr, für das alle Kreise Werte haben:
+`r kreis_year`. Berlin und Hamburg sind Land und Kreis zugleich; wir zählen sie mit. Dagegen die
+`r nrow(de_fuas)` deutschen FUAs der OECD aus `r oecd_year[["gdp"]]`. Kreise sind Verwaltung:
+München-Stadt und Landkreis München sind zwei Kreise, aber ein FUA. Die Kreise reichen von
+`r num(round(min(kreise$x), -3))` bis `r num(round(max(kreise$x), -3))` Einwohnern, die FUAs
+von `r num(round(min(de_fuas$x), -3))` bis `r num(round(max(de_fuas$x), -3))`.
+
+```{r}
+#| label: delineation
+#| fig-cap: "Deutschland: BIP gegen Einwohner für Kreise (links) und FUAs (rechts). Schwarz: Regressionsgerade."
+#| fig-width: 7
+#| fig-height: 3.4
+```
+
+**Was das heißt.**
+
+- **Kreise `r kreis_year`:** $\beta$ = `r est(kreis_fit, 3)`. `r verdict(kreis_fit, 7 / 6, "7/6")`
+- **FUAs `r oecd_year[["gdp"]]`:** $\beta$ = `r est(fua_de, 3)`. `r verdict(fua_de, 7 / 6, "7/6")`
+
+Die beiden Intervalle überlappen; in Deutschland verschiebt die Abgrenzung den Exponenten
+wenig. Beide liegen nahe an 1 und unter $\tfrac76$. Ob das Intervall die 1 enthält, hängt
+aber an der Abgrenzung. Jahr und Währung unterscheiden sich (Euro gegen Dollar zu
+Kaufkraftparitäten); den Exponenten ändert die Einheit nicht, das Jahr kaum.
+
+## Die Streuung {#fluctuations}
+
+**Warum das wichtig ist.** Die Gerade auf der log-log-Skala nimmt an, dass die Werte um sie
+herum überall gleich stark streuen. @leitao2016 zeigen: Stimmt das nicht, können Schätzung und
+Test täuschen, und ob ein Exponent über 1 liegt, hängt dann vom Modell für die Streuung ab.
+
+**Das Modell.** Leitão und Kollegen lassen die Streuung mit der Größe wachsen. Der Wert $y$
+einer Stadt mit $x$ Einwohnern ist log-normalverteilt mit
+$$
+\mathrm{E}[y] = A\,x^{\beta}, \qquad \mathrm{Var}[y] = \gamma\,\mathrm{E}[y]^{\delta} .
+$$
+Bei $\delta = 2$ streut jede Stadt relativ gleich stark; das entspricht der einfachen Geraden.
+Wir schätzen $A, \beta, \gamma, \delta$ mit der Maximum-Likelihood-Methode (ML) und vergleichen
+mit demselben Modell bei festem $\beta = 1$. Das Kriterium ist das BIC: Es belohnt die bessere
+Anpassung und bestraft jeden zusätzlichen Parameter. $\Delta\text{BIC} > 0$ spricht für
+$\beta \ne 1$; als Faustregel gilt ein Wert unter 2 als kein klarer Unterschied, über 10 als
+starker.
+
+```{r}
+#| label: leitao
+```
+
+**Was das heißt.** In allen vier Datensätzen ist $\delta < 2$: Große Städte streuen relativ
+weniger als kleine. Für die drei US-Datensätze spricht das BIC für $\beta \ne 1$: BIP
+$\Delta\text{BIC}$ = `r fmt(lf("us_gdp")$dbic, 1)`, Straßen `r fmt(lf("us_roads")$dbic, 1)`,
+Patente `r fmt(lf("us_patents")$dbic, 1)`. Für die deutschen Kreise ist
+$\Delta\text{BIC}$ = `r sfmt(lf("kreise")$dbic, 1)`: Ein lineares Gesetz passt dort ebenso gut.
+Das ML-Intervall `r est(lf("kreise"), 3)` liegt zwar knapp über 1, doch der Gewinn an
+Anpassung rechtfertigt den zusätzlichen Parameter nicht.
+Bei den US-Patenten sinkt der Exponent von `r fmt(lf("us_patents")$ols)` (OLS) auf
+`r est(lf("us_patents"))` (ML).
+
+Eine Probe: Ziehen wir Daten aus dem Modell selbst mit $\beta = 1{,}15$, liefert unsere
+Schätzung `r est(synth)`.
+
+## Die Hierarchie {#hierarchy}
+
+**Warum das wichtig ist.** Wenn die Größe die Produktivität treibt, sollte sie auch einen
+großen Teil der Unterschiede zwischen Städten erklären. @shalizi2011 prüft das an US-Daten von
+`r shalizi_year` und findet: Sie erklärt wenig. @bettencourt2010 betonen selbst, dass die Abweichungen von
+der Geraden viel über einzelne Städte verraten.
+
+**So liest du das Bild.** Je Punkt eine Metropolregion der USA `r shalizi_year`. Die x-Achse ist die
+Einwohnerzahl, die y-Achse das BIP je Kopf.
+
+```{r}
+#| label: shalizi
+#| fig-cap: "USA 2006: BIP je Kopf gegen Einwohner, je Metropolregion ein Punkt. Schwarz: Regressionsgerade."
+```
+
+**Was das heißt.** Das BIP je Kopf wächst mit der Steigung `r est(shalizi_slope)`, das
+entspricht $\beta$ = `r fmt(1 + shalizi_slope$slope)`. Die Einwohnerzahl erklärt aber nur
+`r pct(shalizi_r2)` der Streuung im logarithmierten BIP je Kopf ($R^2$, aus
+`r num(nrow(shalizi))` Regionen). Der Rest hängt an anderem, etwa daran, welche Branchen eine
+Stadt hat. Shalizi argumentiert, dass solche Daten auch zu Modellen ohne Skalengesetz passen.
+
+## Befund {#findings}
+
+- Das Begegnungsmodell liefert $\tfrac56$ und $\tfrac76$, weil die Fläche mit $N^{2/3}$
+  eingebaut ist. In der Simulation: Netz `r est(s(a_23, "network"), 3)`, Begegnungen
+  `r est(s(a_23, "interactions"), 3)`.
+- OECD mit Länder-Fixeffekten: BIP `r est(oecd_fe$gdp)`, Patente `r est(oecd_fe$patents)`,
+  bebaute Fläche `r est(oecd_fe$area)`.
+- USA `r us_year`: BIP `r est(us$gdp)`, Straßen `r est(us$roads)`.
+- Das Intervall der bebauten Fläche enthält $\tfrac56$, nicht $\tfrac23$: Sie wächst wie das
+  Netz des Modells, nicht wie seine Fläche.
+- Deutschland: Kreise `r est(kreis_fit, 3)`, FUAs `r est(fua_de, 3)`.
+- Mit Leitãos Modell für die Streuung bleibt $\beta \ne 1$ für die US-Daten, für die deutschen
+  Kreise nicht.
+- Die Einwohnerzahl erklärt `r pct(shalizi_r2)` der Unterschiede im BIP je Kopf der USA `r shalizi_year`.
+- Keiner der Werte 1,15 und 0,85 ist damit bestätigt. Sie beschreiben eine Richtung, keine
+  Konstante.
+
+*Reproduzieren:* `make data`, `make sim`, dann `make report`.
+
+[English version](en/cities.html)
+
+## Literatur
+
+::: {#refs}
+:::
