@@ -1,0 +1,7 @@
+/target
+# reproducible from seeds
+/data
+/analysis/*.html
+/analysis/*_files
+/analysis/en/*.html
+/analysis/en/*_files

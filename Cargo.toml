@@ -1,0 +1,8 @@
+[package]
+name = "scaling_sim"
+version = "0.1.0"
+edition = "2024"
+default-run = "scaling_sim"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }

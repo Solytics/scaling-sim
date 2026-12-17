@@ -1,0 +1,23 @@
+# Fixed project name: worktrees share the network (fixed subnet), cache volumes and image.
+name: scaling-sim
+
+services:
+  # Rust toolchain; the host has none. `make test`
+  rust:
+    build: .
+    profiles: [dev]
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - .:/app
+      - cargo:/cargo
+      - target:/target
+
+volumes:
+  cargo:
+  target:
+
+# Fixed range: Docker's default address pools are used up on the mini-PC.
+networks:
+  default:
+    ipam:
+      config: [{ subnet: 10.89.49.0/24 }]
