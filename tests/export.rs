@@ -1,0 +1,47 @@
+use scaling_sim::export::{write_cycles_csv, write_growth_csv, write_wbe_csv};
+use scaling_sim::growth::Cycle;
+use std::process::Command;
+
+fn text(f: impl FnOnce(&mut Vec<u8>) -> std::io::Result<()>) -> String {
+    let mut buf = Vec::new();
+    f(&mut buf).unwrap();
+    String::from_utf8(buf).unwrap()
+}
+
+#[test]
+fn growth_header_and_rows() {
+    let s = text(|o| write_growth_csv(&[(0.0, 1.0), (0.5, 1.25)], 0.75, o));
+    assert_eq!(s, "b,t,m\n0.75,0,1\n0.75,0.5,1.25\n");
+}
+
+#[test]
+fn cycles_header_and_rows() {
+    let c = [Cycle { start: 0.0, m_start: 1.0, duration: 2.5 }];
+    let s = text(|o| write_cycles_csv(&c, 1.25, o));
+    assert_eq!(s, "b,cycle,start,m_start,duration\n1.25,0,0,1,2.5\n");
+}
+
+#[test]
+fn wbe_header_and_level_zero_row() {
+    let s = text(|o| write_wbe_csv(2, 0, 3, o));
+    let lines: Vec<_> = s.lines().collect();
+    assert_eq!(lines.len(), 5);
+    assert_eq!(lines[0], "branching,poiseuille,levels,capillaries,volume,time");
+    assert!(lines[1].starts_with("2,0,0,1,3.14159"), "{}", lines[1]);
+}
+
+#[test]
+fn cli_writes_growth_csv() {
+    let dir = std::env::temp_dir().join(format!("scaling_sim_export_{}", std::process::id()));
+    let path = dir.join("x/g.csv");
+    let status = Command::new(env!("CARGO_BIN_EXE_scaling_sim"))
+        .args(["growth", "--b", "0.75", "--a", "1", "--c", "0.1", "--m0", "1"])
+        .args(["--t-max", "1", "--dt", "0.1", "--out"])
+        .arg(&path)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let csv = std::fs::read_to_string(&path).unwrap();
+    assert_eq!(csv.lines().nth(1), Some("0.75,0,1"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}

@@ -1,0 +1,30 @@
+//! CSV writers for the headless runs (analysis happens in R).
+
+use crate::growth::Cycle;
+use crate::wbe::Tree;
+use std::io::{Result, Write};
+
+pub fn write_growth_csv(rows: &[(f64, f64)], b: f64, out: &mut impl Write) -> Result<()> {
+    writeln!(out, "b,t,m")?;
+    for (t, m) in rows {
+        writeln!(out, "{b},{t},{m}")?;
+    }
+    Ok(())
+}
+
+pub fn write_cycles_csv(c: &[Cycle], b: f64, out: &mut impl Write) -> Result<()> {
+    writeln!(out, "b,cycle,start,m_start,duration")?;
+    for (i, c) in c.iter().enumerate() {
+        writeln!(out, "{b},{i},{},{},{}", c.start, c.m_start, c.duration)?;
+    }
+    Ok(())
+}
+
+pub fn write_wbe_csv(branching: u32, poiseuille: u32, max_levels: u32, out: &mut impl Write) -> Result<()> {
+    writeln!(out, "branching,poiseuille,levels,capillaries,volume,time")?;
+    for levels in 0..=max_levels {
+        let t = Tree { branching, levels, poiseuille };
+        writeln!(out, "{branching},{poiseuille},{levels},{},{},{}", t.capillaries(), t.volume(), t.circulation_time())?;
+    }
+    Ok(())
+}
