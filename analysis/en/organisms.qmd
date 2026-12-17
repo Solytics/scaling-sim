@@ -115,7 +115,7 @@ data: `r fmt(decades, 1)` orders of magnitude.
 **The maths.** With $V \propto n^{4N/3}$, a factor of $10^{d}$ in mass corresponds to
 $\Delta N = \tfrac34 \log_2 10^{d}$ levels in the tree with $n = 2$. For
 $d = `r fmt(decades, 1)`$ that is $\Delta N \approx `r fmt(delta_n, 1)`$ levels. Measuring the
-slope over that many levels gives an exponent of `r fmt(apparent_small[["rate"]])` at the small
+slope over `r round(delta_n)` levels, so over about `r fmt(decades, 1)` orders of magnitude in mass, gives an exponent of `r fmt(apparent_small[["rate"]])` at the small
 end of the trees (level 0 to `r round(delta_n)`), but `r fmt(apparent_large[["rate"]])` at the
 large end (level `r max(n2$levels) - round(delta_n)` to `r max(n2$levels)`). With Poiseuille
 levels the local exponent overshoots $\tfrac34$ on the way, up to `r fmt(overshoot)`.
@@ -178,7 +178,7 @@ squares. The confidence interval of $b$ comes from the regression.
 
 The exponents range from `r fmt(min(per_class$slope))` to `r fmt(max(per_class$slope))`. We see
 no common value for all classes. Insects, arachnids and reptiles are cold-blooded. Their
-measurements were taken at temperatures between `r ecto_temp[1]` and `r ecto_temp[2]` °C, and
+measurements were taken at temperatures between `r num(ecto_temp[1])` and `r num(ecto_temp[2])` °C, and
 metabolism depends strongly on temperature. We do not correct for this.
 
 ### The pooling trap {#pooled}
@@ -221,9 +221,9 @@ is $\tfrac23$, the dashed orange one $\tfrac34$.
 #| fig-height: 3.6
 ```
 
-No single value settles the dispute. The two mammal datasets lie between $\tfrac23$ and
-$\tfrac34$, but not on the same value: Savage `r est(f("savage"))`, AnimalTraits
-`r est(f("traits_Mammalia"))`.
+No single value settles the dispute. `r mammals_txt`: Savage `r est(f("savage"))`,
+AnimalTraits `r est(f("traits_Mammalia"))`. For Savage: `r verdict(f("savage"))` For AnimalTraits:
+`r verdict(f("traits_Mammalia"))`
 
 **The curvature.** We fit the Savage mammals a second time, now with a quadratic term:
 $$
@@ -268,7 +268,7 @@ this: with this measure and these data, $\tfrac14$ does not show.
 ## Criticism and limits {#criticism}
 
 **The model holds at infinity.** West's network yields $\tfrac34$ only as the number of levels
-goes to infinity. Real animals are finite. Our tree shows that over `r fmt(decades, 1)` orders
+goes to infinity. Real animals are finite. Our tree shows that over about `r fmt(decades, 1)` orders
 of magnitude in mass the exponent can differ clearly from $\tfrac34$, depending on where on the
 tree you measure. @savage2008 study these finite-size corrections.
 
@@ -289,7 +289,7 @@ range.
 
 ## Findings
 
-- The network model reaches $\tfrac34$ only as a limit. Over `r fmt(decades, 1)` orders of
+- The network model reaches $\tfrac34$ only as a limit. Over about `r fmt(decades, 1)` orders of
   magnitude in mass, one measures `r fmt(apparent_small[["rate"]])` to
   `r fmt(apparent_large[["rate"]])` in it, depending on position.
 - Mammals: Savage `r est(f("savage"))`, AnimalTraits `r est(f("traits_Mammalia"))`.

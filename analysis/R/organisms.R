@@ -38,14 +38,14 @@ traits_rows <- traits_raw |>
   transmute(class, species, mass = body.mass, rate = metabolic.rate,
             mass_unit = body.mass...units, rate_unit = metabolic.rate...units,
             temperature = original.temperature, method = metabolic.rate...method) |>
-  filter(!is.na(mass), !is.na(rate))
+  filter(mass > 0, rate > 0)
 stopifnot(all(traits_rows$mass_unit == "kg"), all(traits_rows$rate_unit == "W"))
 traits <- species_means(traits_rows, class, species)
 
 savage_rows <- savage_raw |>
-  filter(!str_detect(Notes, "^Repeat of row")) |>
+  filter(!coalesce(str_detect(Notes, "^Repeat of row"), FALSE)) |>
   transmute(species = as.character(Species), mass = Mass / 1000, rate = BMR) |>
-  filter(!is.na(mass), !is.na(rate))
+  filter(mass > 0, rate > 0)
 savage_mammals <- species_means(savage_rows, species)
 
 anage_rows <- anage_raw |> filter(Class == "Mammalia")
@@ -84,7 +84,7 @@ anage_weak <- sum(anage$quality %in% c("low", "questionable"))
 fit <- \(d) {
   m <- lm(log10(rate) ~ log10(mass), d)
   ci <- confint(m)[2, ]
-  tibble(n = nrow(d), slope = coef(m)[[2]], lo = ci[[1]], hi = ci[[2]])
+  tibble(n = nrow(d), slope = coef(m)[[2]], se = coef(summary(m))[2, 2], lo = ci[[1]], hi = ci[[2]])
 }
 
 per_class <- traits |>
@@ -92,7 +92,7 @@ per_class <- traits |>
   nest(.by = class) |>
   mutate(f = map(data, fit), id = paste0("traits_", class), label = paste("AnimalTraits:", class)) |>
   unnest(f) |>
-  select(id, label, n, slope, lo, hi)
+  select(id, label, n, slope, se, lo, hi)
 fits <- bind_rows(
   fit(savage_mammals) |> mutate(id = "savage", label = "Savage: Mammalia"),
   per_class,
@@ -113,6 +113,16 @@ verdict <- \(x) {
     "TRUE FALSE" = tr("Das Intervall enthält ⅔, aber nicht ¾.", "The interval contains ⅔ but not ¾."),
     "FALSE TRUE" = tr("Das Intervall enthält ¾, aber nicht ⅔.", "The interval contains ¾ but not ⅔."),
     tr("Das Intervall enthält weder ⅔ noch ¾.", "The interval contains neither ⅔ nor ¾."))
+}
+# Do the two mammal slopes differ? z test on the difference of two independent estimates.
+mammal_z <- (f("savage")$slope - f("traits_Mammalia")$slope) /
+  sqrt(f("savage")$se^2 + f("traits_Mammalia")$se^2)
+mammals_txt <- if (abs(mammal_z) < qnorm(0.975)) {
+  tr(paste0("Die beiden Säugetier-Datensätze unterscheiden sich nicht signifikant (z = ", fmt(mammal_z), ")"),
+     paste0("The two mammal datasets do not differ significantly (z = ", fmt(mammal_z), ")"))
+} else {
+  tr(paste0("Die beiden Säugetier-Datensätze unterscheiden sich signifikant (z = ", fmt(mammal_z), ")"),
+     paste0("The two mammal datasets differ significantly (z = ", fmt(mammal_z), ")"))
 }
 dropped_txt <- paste0(classes_dropped$class, " (", classes_dropped$n, ")", collapse = ", ")
 
@@ -153,6 +163,15 @@ apparent_small <- apparent(n2, 0)
 apparent_large <- apparent(n2, max(n2$levels) - round(delta_n))
 overshoot <- max(filter(local, branching == 2, poiseuille == 8)$exponent)
 time_limit <- filter(local, branching == 2, poiseuille == 0) |> slice_max(levels) |> pull(time_exponent)
+
+# The prose states these in words; a data change must fail the render, not print a false sentence.
+stopifnot(
+  setequal(classes_kept, c("Arachnida", "Aves", "Insecta", "Mammalia", "Reptilia")),  # kleiber bullets
+  f("pooled")$slope > max(per_class$slope),             # pooled steeper than any class
+  !covers(f("lifespan"), 1 / 4), f("lifespan")$hi < 1 / 4,  # lifespan: not ¼, grows more slowly
+  quad_term$lo > 0,                                     # Savage mammals curve upwards
+  covers(quad_traits_term, 0)                           # AnimalTraits mammals: no clear curvature
+)
 
 ## ---- counts
 counts |>

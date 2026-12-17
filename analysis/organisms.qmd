@@ -113,8 +113,8 @@ Säugetiere in unseren Daten an Masse überspannen: `r fmt(decades, 1)` Zehnerpo
 
 **Die Rechnung.** Mit $V \propto n^{4N/3}$ entspricht ein Faktor $10^{d}$ an Masse
 $\Delta N = \tfrac34 \log_2 10^{d}$ Ebenen im Baum mit $n = 2$. Für $d = `r fmt(decades, 1)`$
-sind das $\Delta N \approx `r fmt(delta_n, 1)`$ Ebenen. Wer die Steigung über so viele Ebenen
-misst, erhält am kleinen Ende der Bäume (Ebene 0 bis `r round(delta_n)`) einen Exponenten von
+sind das $\Delta N \approx `r fmt(delta_n, 1)`$ Ebenen. Wer die Steigung über `r round(delta_n)` Ebenen
+misst, also über etwa `r fmt(decades, 1)` Zehnerpotenzen Masse, erhält am kleinen Ende der Bäume (Ebene 0 bis `r round(delta_n)`) einen Exponenten von
 `r fmt(apparent_small[["rate"]])`, am großen Ende (Ebene `r max(n2$levels) - round(delta_n)`
 bis `r max(n2$levels)`) dagegen `r fmt(apparent_large[["rate"]])`. Mit Poiseuille-Ebenen
 schießt der lokale Exponent zwischendurch bis `r fmt(overshoot)` über $\tfrac34$ hinaus.
@@ -179,7 +179,7 @@ kleinsten Quadrate. Das Konfidenzintervall von $b$ kommt aus der Regression.
 Die Exponenten liegen zwischen `r fmt(min(per_class$slope))` und
 `r fmt(max(per_class$slope))`. Einen gemeinsamen Wert für alle Klassen sehen wir nicht.
 Insekten, Spinnentiere und Reptilien sind wechselwarm. Ihre Messungen stammen aus
-Temperaturen zwischen `r ecto_temp[1]` und `r ecto_temp[2]` °C, und der Stoffwechsel hängt
+Temperaturen zwischen `r num(ecto_temp[1])` und `r num(ecto_temp[2])` °C, und der Stoffwechsel hängt
 stark von der Temperatur ab. Wir korrigieren das nicht.
 
 ### Die Falle des Zusammenlegens {#pooled}
@@ -224,9 +224,9 @@ gepunktete graue Linie ist $\tfrac23$, die gestrichelte orange $\tfrac34$.
 #| fig-height: 3.6
 ```
 
-Kein einziger Wert entscheidet den Streit. Die beiden Säugetier-Datensätze liegen zwischen
-$\tfrac23$ und $\tfrac34$, aber nicht auf demselben Wert: Savage `r est(f("savage"))`,
-AnimalTraits `r est(f("traits_Mammalia"))`.
+Kein einziger Wert entscheidet den Streit. `r mammals_txt`: Savage `r est(f("savage"))`,
+AnimalTraits `r est(f("traits_Mammalia"))`. Bei Savage gilt: `r verdict(f("savage"))` Bei AnimalTraits:
+`r verdict(f("traits_Mammalia"))`
 
 **Die Krümmung.** Wir passen die Savage-Säugetiere ein zweites Mal an, jetzt mit einem
 quadratischen Term:
@@ -274,7 +274,7 @@ heißt nur: Mit dieser Messgröße und diesen Daten zeigt sich $\tfrac14$ nicht.
 
 **Das Modell gilt im Unendlichen.** Wests Netz liefert $\tfrac34$ nur, wenn die Zahl der
 Ebenen gegen unendlich geht. Echte Tiere sind endlich. Unser Baum zeigt, dass der Exponent über
-`r fmt(decades, 1)` Zehnerpotenzen Masse deutlich von $\tfrac34$ abweichen kann, je nachdem, wo
+etwa `r fmt(decades, 1)` Zehnerpotenzen Masse deutlich von $\tfrac34$ abweichen kann, je nachdem, wo
 auf dem Baum man misst. @savage2008 untersuchen diese Korrekturen für endliche Größe.
 
 **Die Daten mischen.** AnimalTraits sammelt Messungen aus vielen Studien. Grundumsatz,
@@ -293,7 +293,7 @@ Sie zeigen, dass der Exponent von Datensatz, Tierklasse und Massenbereich abhän
 
 ## Befund
 
-- Das Netzwerk-Modell erreicht $\tfrac34$ nur als Grenzwert. Über `r fmt(decades, 1)`
+- Das Netzwerk-Modell erreicht $\tfrac34$ nur als Grenzwert. Über etwa `r fmt(decades, 1)`
   Zehnerpotenzen Masse misst man darin je nach Lage `r fmt(apparent_small[["rate"]])` bis
   `r fmt(apparent_large[["rate"]])`.
 - Säugetiere: Savage `r est(f("savage"))`, AnimalTraits `r est(f("traits_Mammalia"))`.
