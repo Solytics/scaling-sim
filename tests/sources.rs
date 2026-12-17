@@ -1,4 +1,4 @@
-//! Data provenance: every dataset has licence, date, hash and a bib entry with a DOI.
+//! Data provenance: every dataset has licence, date, hash and a bib entry with a DOI or URL.
 use std::fs::read_to_string;
 
 fn read(path: &str) -> String {
@@ -42,11 +42,24 @@ fn every_source_is_complete() {
 }
 
 #[test]
-fn every_reference_has_a_doi() {
+fn every_reference_has_a_doi_or_url() {
     let bib = read("analysis/references.bib");
     let entries: Vec<&str> = bib.split("\n@").skip(1).collect();
     assert!(!entries.is_empty(), "no entries");
     for e in entries {
-        assert!(e.contains("\n  doi "), "no doi: {}", e.lines().next().unwrap());
+        assert!(e.contains("\n  doi ") || e.contains("\n  url "),
+            "no doi or url: {}", e.lines().next().unwrap());
+    }
+}
+
+#[test]
+fn city_sources_are_listed() {
+    let tsv = read("analysis/sources.tsv");
+    let ids: Vec<&str> = tsv.lines().filter_map(|l| l.split('\t').next()).collect();
+    for id in [
+        "oecd_gdp", "oecd_gdppc", "oecd_patents", "oecd_area1", "oecd_area2", "vgrdl", "us_gdp",
+        "us_roads", "shalizi_pop", "shalizi_gdp",
+    ] {
+        assert!(ids.contains(&id), "missing source: {id}");
     }
 }

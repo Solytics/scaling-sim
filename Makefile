@@ -27,6 +27,7 @@ sim:
 # Downloads every row of analysis/sources.tsv to data/raw/ (host: curl, sha256sum) and checks its hash.
 # On a mismatch, inspect the new file, then update sha256 and downloaded together.
 # AnAge serves only its latest release. A CRAN 404 means the tarball moved to .../src/contrib/Archive/asbio/.
+# DBnomics files change when DBnomics re-indexes. Then inspect the file and update sha256 and downloaded together.
 # Dryad rows need an API token; it is fetched only when the TSV has a datadryad.org URL.
 data:
 	@set -eo pipefail; mkdir -p data/raw; \
