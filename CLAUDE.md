@@ -25,4 +25,6 @@ Geoffrey West's scaling theory (organisms, cities, companies) as simulation plus
 - Every number in the prose comes from inline R. Typed qualitative claims sit behind `stopifnot`, so a data change fails the render instead of printing a false sentence.
 - Cite only Crossref-verified keys; `tests/sources.rs` requires a DOI per entry.
 - Reports load MathJax from `/mathjax`, which plan 4's web build provides (no CDN). Opened outside the site they show TeX source until then.
-- Not built yet: cities (plan 2), companies (plan 3), web app (plan 4).
+- OECD FUA ids differ between datasets. Join only within economy, patents and land data. The demography data numbers US FUAs differently (`USA001F` vs `USA01F`); a naive join gave β = 0.21.
+- A DBnomics page holds at most 1000 series, hence the two area files (`oecd_area1`, `oecd_area2`).
+- Not built yet: companies (plan 3), web app (plan 4).

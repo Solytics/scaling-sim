@@ -7,13 +7,14 @@ West explains scaling through networks: blood vessels, roads, supply lines. That
 
 Design: [docs/superpowers/specs/2026-12-17-scaling-design.md](docs/superpowers/specs/2026-12-17-scaling-design.md).
 Plan 1: [docs/superpowers/plans/2026-12-17-organisms-and-growth.md](docs/superpowers/plans/2026-12-17-organisms-and-growth.md).
+Plan 2: [docs/superpowers/plans/2026-12-17-cities.md](docs/superpowers/plans/2026-12-17-cities.md).
 
 ## Status
 
 | Plan | Content | State |
 |---|---|---|
 | 1 | Organisms and the growth equation: simulation, data, two reports | built |
-| 2 | Cities | not yet built |
+| 2 | Cities: interaction model, OECD, German and US data, one report | built |
 | 3 | Companies | not yet built |
 | 4 | Web app: static site (wasm core, prerendered pages, GitHub Pages), as in volume 1 | not yet built |
 
@@ -31,7 +32,7 @@ Each finding carries its source and the criticism of it.
 
 ## Architecture
 
-- **Model** (`src/`): pure Rust. `wbe` builds the West–Brown–Enquist tree from aorta to capillaries. `growth` integrates the growth equation and the cycles.
+- **Model** (`src/`): pure Rust. `wbe` builds the West–Brown–Enquist tree from aorta to capillaries. `growth` integrates the growth equation and the cycles. `city` settles agents in space, builds the road network and counts interactions. `rng` is a small seeded SplitMix64.
 - **Measuring**: headless runs (`make sim`) write CSV to `data/`. R/Quarto reports in `analysis/` do the fitting, in German (`analysis/*.qmd`) and English (`analysis/en/*.qmd`). Both run the same code from `analysis/R/`.
 - **Data**: `make data` downloads open datasets to `data/raw/` and checks every SHA-256 (`analysis/sources.tsv`).
 - **Toolchain**: Rust only in Docker (`Dockerfile`, `compose.yaml`, subnet 10.89.49.0/24). R and Quarto on the host.
@@ -40,11 +41,14 @@ Each finding carries its source and the criticism of it.
 |---|---|
 | `src/wbe.rs` | WBE supply network: branching, Poiseuille correction, levels from aorta to capillaries |
 | `src/growth.rs` | growth equation dm/dt = a·m^b − c·m, and innovation cycles for b > 1 |
+| `src/city.rs` | interaction model: `settle` agents, `spanning_tree` of roads, `interactions`, `simulate` per city size |
+| `src/rng.rs` | SplitMix64 generator; same seed, same run |
 | `src/export.rs` | CSV writers |
-| `src/main.rs` | CLI: `growth`, `cycles`, `wbe` |
+| `src/main.rs` | CLI: `growth`, `cycles`, `wbe`, `city` |
 | `tests/` | model, CLI, export, report and source tests (`reports.rs` checks anchors and chunks, `sources.rs` checks the TSV and DOIs) |
 | `analysis/organisms.qmd`, `analysis/en/organisms.qmd` | organisms report: WBE model against three datasets |
 | `analysis/growth.qmd`, `analysis/en/growth.qmd` | growth report: plateau, singularity, cycles |
+| `analysis/cities.qmd`, `analysis/en/cities.qmd` | cities report: interaction model against OECD, German and US data; code in `analysis/R/cities.R` |
 | `analysis/R/` | report code, one `## ---- label` section per chunk; `common.R` holds the language helpers |
 | `analysis/references.bib` | bibliography, every entry verified against Crossref |
 | `analysis/sources.tsv` | datasets: id, file, url, licence, bib key, download date, sha256 |
@@ -56,12 +60,12 @@ Each finding carries its source and the criticism of it.
 ```sh
 make image    # build the Rust image once (Docker)
 make test     # Rust tests (Docker)
-make sim      # growth runs for b = 0.75, 1, 1.25, cycles, WBE for n = 2 (p = 0, 4, 8) and n = 3 → data/growth/, data/organisms/ (Docker)
+make sim      # growth runs for b = 0.75, 1, 1.25, cycles, WBE for n = 2 (p = 0, 4, 8) and n = 3, city runs for α = 0.667 and α = 1 (30 cities, n = 100 to 10000, seed 1) → data/growth/, data/organisms/, data/cities/ (Docker)
 make data     # download analysis/sources.tsv to data/raw/ and check each sha256 (host: curl, sha256sum)
 make report   # German and English reports → analysis/*.html, analysis/en/*.html (host: R, Quarto)
 ```
 
-CLI: `docker compose run --rm rust cargo run --release -- growth|cycles|wbe --help`.
+CLI: `docker compose run --rm rust cargo run --release -- growth|cycles|wbe|city --help`.
 
 `make data` fails on any hash mismatch. `analysis/R/growth.R` repeats the `make sim` parameters a, c and m0 for the growth runs; change both together.
 
@@ -74,10 +78,41 @@ Full list with URLs, licences, download dates and hashes: `analysis/sources.tsv`
 | `animaltraits` | AnimalTraits: mass and metabolic rate across animals (Herberstein et al. 2022, Zenodo) | CC0-1.0 |
 | `anage` | AnAge: longevity, mass and metabolic rate (de Magalhães and Costa 2009) | CC-BY-3.0 |
 | `savage` | `savage` dataset of the R package `asbio`, after Savage et al. 2004 | GPL-2.0-or-later |
+| `oecd_gdp` | OECD functional urban areas (FUA): GDP, USD PPP | CC-BY-4.0 |
+| `oecd_gdppc` | OECD FUA: GDP per head, USD PPP (gives population) | CC-BY-4.0 |
+| `oecd_patents` | OECD FUA: patent applications | CC-BY-4.0 |
+| `oecd_area1`, `oecd_area2` | OECD FUA: built-up area in km². Two files, because a DBnomics page holds at most 1000 series | CC-BY-4.0 |
+| `vgrdl` | GDP of the 400 German districts (Kreise), Statistikportal VGRdL | VGRdL-attribution |
+| `us_gdp` | GDP and population of US metros 2013 (Leitão et al. 2016, edugalt/scaling) | GPL-3.0 |
+| `us_roads` | road miles of US metros (Leitão et al. 2016, edugalt/scaling) | GPL-3.0 |
+| `shalizi_pop`, `shalizi_gdp` | US metro population and real GDP 2006 (Shalizi 2011) | public-domain-BEA |
 
 Waiting for Dryad API access: Sieg et al. 2009 (BMR of 695 mammals) and Naya et al. 2018 (458 species). Their bibliography entries exist; their `sources.tsv` rows are still missing. Dryad downloads need an API account: create it via ORCID on datadryad.org (My account, API account) and store `DRYAD_CLIENT_ID` and `DRYAD_CLIENT_SECRET` in `~/.secrets/dryad.env`. Tokens last 10 hours. `make data` fetches a token only if the TSV has a `datadryad.org` row.
 
-Planned for later plans: OECD FUA metropolitan data, German district GDP (VGRdL), Shalizi's US metro data, Gerlach's data for Leitão's test, SEC EDGAR companyfacts. Only open data; no Compustat or CRSP.
+Planned for later plans: SEC EDGAR companyfacts. Only open data; no Compustat or CRSP.
+
+## Findings: cities (plan 2)
+
+Exponents β from log-log fits, 95 % CI, country fixed effects for the OECD data. Details, drops and criticism are in the report.
+
+| Fit | β | 95 % CI |
+|---|---|---|
+| Model, α = 0.667: network | 0.830 | 0.826–0.834 (theory 5/6) |
+| Model, α = 0.667: encounters | 1.17 | 1.16–1.17 (theory 7/6) |
+| Model, α = 1: encounters | 1.00 | 1.00–1.01 |
+| OECD GDP, 562 FUAs, 33 countries, 2020 | 1.11 | 1.09–1.14 |
+| OECD patents, 427 FUAs, 2021 | 1.35 | 1.24–1.46 |
+| OECD built-up area, 562 FUAs, 2020 | 0.84 | 0.82–0.85 |
+| US GDP 2013 (381 metros) | 1.11 | 1.09–1.14 |
+| US road miles 2013 (460 metros) | 0.85 | 0.81–0.88 |
+| German Kreise GDP 2020 (400) | 1.042 | 0.993–1.091 |
+| German Kreise GDP 2024 (400) | 1.053 | 1.005–1.102 |
+| German FUAs GDP 2020 (54) | 1.069 | 0.997–1.140 |
+
+- The OECD GDP interval excludes 1 and 7/6. Patents are steeper and less certain. Built-up area holds 5/6 but not 2/3.
+- In the same year (2020) the Kreise and FUA intervals both hold 1. In 2024 the Kreise interval excludes 1. The year matters here, not the delineation.
+- Leitão et al. 2016: with fluctuations that grow with size (δ near 1.5 to 1.9), the ML fits move a little. Only the roads δ interval excludes 2.
+- Shalizi 2011: population explains about 25 % of the variance in GDP per head (R²).
 
 ## Reports
 
