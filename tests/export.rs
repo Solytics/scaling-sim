@@ -1,5 +1,6 @@
 use scaling_sim::city::CityStats;
-use scaling_sim::export::{write_city_csv, write_cycles_csv, write_growth_csv, write_wbe_csv};
+use scaling_sim::export::{write_city_csv, write_firm_csv, write_cycles_csv, write_growth_csv, write_wbe_csv};
+use scaling_sim::firm::{FirmLife, FirmParams};
 use scaling_sim::growth::Cycle;
 use std::process::Command;
 
@@ -33,6 +34,21 @@ fn city_csv_has_header_and_rows() {
     assert_eq!(lines.len(), 3);
     assert_eq!(lines[0], "alpha,n,area,network,interactions");
     assert_eq!(lines[1], "0.6667,100,21.5,30.25,4000");
+}
+
+#[test]
+fn firm_csv_has_header_and_rows() {
+    let p = FirmParams { a: 0.1, b: 0.75, c: 0.1, sigma: 0.12, m0: 0.5, floor: 0.25, dt: 0.02, t_max: 150.0 };
+    let lives = [
+        FirmLife { age: 12.5, dead: true, mass: 0.2 },
+        FirmLife { age: 150.0, dead: false, mass: 3.0 },
+    ];
+    let s = text(|o| write_firm_csv(&lives, &p, o));
+    let lines: Vec<_> = s.lines().collect();
+    assert_eq!(lines.len(), 3);
+    assert_eq!(lines[0], "b,sigma,firm,age,dead,mass");
+    assert_eq!(lines[1], "0.75,0.12,0,12.5,1,0.2");
+    assert_eq!(lines[2], "0.75,0.12,1,150,0,3");
 }
 
 #[test]

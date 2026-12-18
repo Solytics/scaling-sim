@@ -7,7 +7,7 @@ fn help_lists_subcommands() {
         .output()
         .unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
-    for sub in ["growth", "cycles", "wbe", "city"] {
+    for sub in ["growth", "cycles", "wbe", "city", "firms"] {
         assert!(text.contains(sub), "--help lacks `{sub}`:\n{text}");
     }
 }

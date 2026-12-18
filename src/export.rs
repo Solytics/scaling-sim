@@ -1,6 +1,7 @@
 //! CSV writers for the headless runs (analysis happens in R).
 
 use crate::city::CityStats;
+use crate::firm::{FirmLife, FirmParams};
 use crate::growth::Cycle;
 use crate::wbe::Tree;
 use std::io::{Result, Write};
@@ -34,6 +35,14 @@ pub fn write_city_csv(rows: &[CityStats], alpha: f64, out: &mut impl Write) -> R
     writeln!(out, "alpha,n,area,network,interactions")?;
     for r in rows {
         writeln!(out, "{alpha},{},{},{},{}", r.n, r.area, r.network, r.interactions)?;
+    }
+    Ok(())
+}
+
+pub fn write_firm_csv(lives: &[FirmLife], p: &FirmParams, out: &mut impl Write) -> Result<()> {
+    writeln!(out, "b,sigma,firm,age,dead,mass")?;
+    for (i, l) in lives.iter().enumerate() {
+        writeln!(out, "{},{},{i},{},{},{}", p.b, p.sigma, l.age, u8::from(l.dead), l.mass)?;
     }
     Ok(())
 }

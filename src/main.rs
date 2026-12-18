@@ -1,5 +1,6 @@
 use clap::{Args, Parser, Subcommand};
 use scaling_sim::city;
+use scaling_sim::firm::{self, FirmParams};
 use scaling_sim::growth::{self, Growth};
 use scaling_sim::export;
 use std::io::BufWriter;
@@ -21,6 +22,8 @@ enum Cmd {
     Wbe(WbeArgs),
     /// Constructive cities of log-spaced sizes; writes alpha,n,area,network,interactions
     City(CityArgs),
+    /// Noisy firms that die below a floor; writes b,sigma,firm,age,dead,mass
+    Firms(FirmArgs),
 }
 
 #[derive(Args)]
@@ -97,6 +100,34 @@ struct CityArgs {
     out: PathBuf,
 }
 
+#[derive(Args)]
+struct FirmArgs {
+    #[arg(long)]
+    a: f64,
+    #[arg(long)]
+    b: f64,
+    #[arg(long)]
+    c: f64,
+    /// Multiplicative noise per unit time
+    #[arg(long)]
+    sigma: f64,
+    #[arg(long, default_value_t = 0.5)]
+    m0: f64,
+    /// A firm dies when its mass falls below this
+    #[arg(long, default_value_t = 0.25)]
+    floor: f64,
+    #[arg(long, default_value_t = 0.02)]
+    dt: f64,
+    #[arg(long, default_value_t = 150.0)]
+    t_max: f64,
+    #[arg(long)]
+    n: usize,
+    #[arg(long)]
+    seed: u64,
+    #[arg(long)]
+    out: PathBuf,
+}
+
 /// `cities` sizes log-spaced from `n_min` to `n_max`, rounded, duplicates dropped.
 fn log_sizes(n_min: usize, n_max: usize, cities: usize) -> Vec<usize> {
     let (lo, hi) = ((n_min as f64).ln(), (n_max as f64).ln());
@@ -137,6 +168,10 @@ fn main() -> std::io::Result<()> {
                 .map(|(n, k)| city::simulate(n, x.alpha, x.budget, x.seed + k))
                 .collect();
             export::write_city_csv(&rows, x.alpha, &mut create(&x.out)?)
+        }
+        Cmd::Firms(x) => {
+            let p = FirmParams { a: x.a, b: x.b, c: x.c, sigma: x.sigma, m0: x.m0, floor: x.floor, dt: x.dt, t_max: x.t_max };
+            export::write_firm_csv(&firm::simulate(&p, x.n, x.seed), &p, &mut create(&x.out)?)
         }
         Cmd::Wbe(x) => export::write_wbe_csv(x.branching, x.poiseuille, x.max_levels, &mut create(&x.out)?),
     }
