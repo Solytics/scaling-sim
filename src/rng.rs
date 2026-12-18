@@ -26,4 +26,11 @@ impl SplitMix64 {
     pub fn next_index(&mut self, n: usize) -> usize {
         (self.next_u64() % n as u64) as usize
     }
+
+    /// Standard normal by Box-Muller from two uniform draws; caches nothing.
+    pub fn next_normal(&mut self) -> f64 {
+        let u = 1.0 - self.next_f64();
+        let v = self.next_f64();
+        (-2.0 * u.ln()).sqrt() * (2.0 * std::f64::consts::PI * v).cos()
+    }
 }
