@@ -63,7 +63,7 @@ data:
 	done
 
 # Reports in German (analysis/*.qmd) and English (analysis/en/*.qmd); code in analysis/R/
-REPORTS := growth organisms cities
+REPORTS := growth organisms cities companies
 
 report:
 	for r in $(REPORTS); do \
