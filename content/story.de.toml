@@ -47,7 +47,7 @@ view = "firms"
 params = { b = 0.75, sigma = 0.16 }
 title = "Firmen sterben, Städte nicht"
 lead = "Jeder Punkt ist eine Firma. Sie wächst bis zu einem Plateau, dann schubsen gute und schlechte Jahre sie hin und her. Wer unter die Linie fällt, stirbt."
-takeaway = "Rechne nicht damit, dass eine Firma mit dem Alter sicherer wird. Von den US-Firmen, die der Börsenaufsicht Jahresberichte schicken, schickt nach rund sechs Jahren die Hälfte keine mehr."
+takeaway = "Von den Firmen, die nach 2012 begannen, der US-Börsenaufsicht Jahresberichte zu schicken, schickte nach rund sechs Jahren die Hälfte keine mehr. Ab dem vierten Bericht zeigte das jährliche Risiko keinen Trend."
 source = "Daepp, Hamilton, West & Bettencourt, J. R. Soc. Interface 12 (2015) · U.S. SEC, Financial Statement Data Sets"
 
 [[chapter]]

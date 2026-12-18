@@ -47,7 +47,7 @@ view = "firms"
 params = { b = 0.75, sigma = 0.16 }
 title = "Firms die, cities don't"
 lead = "Each dot is a firm. It grows to a plateau, then good and bad years push it around. Whoever falls below the line dies."
-takeaway = "Don't expect a firm to get safer with age. Of the US firms that file annual reports with the SEC, half have stopped filing after about six years."
+takeaway = "Of the firms that began filing with the SEC after 2012, half had stopped after about six years. From their fourth annual report on, the yearly risk showed no trend."
 source = "Daepp, Hamilton, West & Bettencourt, J. R. Soc. Interface 12 (2015) · U.S. SEC, Financial Statement Data Sets"
 
 [[chapter]]
