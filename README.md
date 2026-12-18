@@ -17,10 +17,10 @@ Plan 3: [docs/superpowers/plans/2026-12-18-companies.md](docs/superpowers/plans/
 | 1 | Organisms and the growth equation: simulation, data, two reports | built |
 | 2 | Cities: interaction model, OECD, German and US data, one report | built |
 | 3 | Companies: firm mortality model, SEC filings, one report | built |
-| 4 | Web app: static site (wasm core, prerendered pages, GitHub Pages), as in volume 1 | not yet built |
+| 4 | Web app: static site (wasm core, prerendered pages, GitHub Pages), as in volume 1 | built; not yet published |
 
-Until plan 4, there is no web app and no deployment. Findings live in the reports.
-Reports opened outside the site show TeX source until plan 4: they load MathJax from the site's `/mathjax`.
+The web app is built but not yet published: the GitHub repos and the DNS record are missing (see Web app). Findings live in the reports.
+Reports opened outside the site show TeX source: they load MathJax from the site's `/mathjax`.
 
 ## Research questions
 
@@ -65,7 +65,13 @@ make image    # build the Rust image once (Docker)
 make test     # Rust tests (Docker)
 make sim      # growth runs for b = 0.75, 1, 1.25, cycles, WBE for n = 2 (p = 0, 4, 8) and n = 3, city runs for α = 0.667 and α = 1 (30 cities, n = 100 to 10000, seed 1), firm runs for b = 0.75 (σ = 0.12, 0.16) and b = 1 (σ = 0.25; 20000 firms, seed 1) → data/growth/, data/organisms/, data/cities/, data/firms/ (Docker)
 make data     # download analysis/sources.tsv to data/raw/ and check each sha256; skips files whose hash already matches (host: curl, sha256sum)
-make report   # German and English reports → analysis/*.html, analysis/en/*.html (host: R, Quarto)
+make report   # German and English reports → analysis/*.html, analysis/en/*.html, copied to web/reports/ and web/reports/en/ (host: R, Quarto)
+make wasm     # Rust core as wasm → ui/src/wasm/ (Docker)
+make web      # wasm, then ui/ tests, Vite build into web/, one prerendered page per URL, MathJax, site check (host: npm)
+make up       # nginx on 127.0.0.1:8789 plus a Cloudflare quick tunnel; only from ~/repos/scaling-sim
+make url      # print the tunnel URL
+make down     # stop both
+make publish  # needs Jens's go, see Web app
 ```
 
 CLI: `docker compose run --rm rust cargo run --release -- growth|cycles|wbe|city|firms --help`.
@@ -73,6 +79,24 @@ CLI: `docker compose run --rm rust cargo run --release -- growth|cycles|wbe|city
 `make data` fails on any hash mismatch. `analysis/R/growth.R` repeats the `make sim` parameters a, c and m0 for the growth runs; change both together. `analysis/R/companies.R` does the same for the firm parameters; it checks only b and σ against the CSVs, because a and c are not in the CSVs and are not checked.
 
 The SEC rows need a contact in `~/.secrets/sec.env` as `SEC_USER_AGENT`: sec.gov answers 403 to anonymous clients. Without it `make data` stops with "SEC contact missing: see CLAUDE.md".
+
+## Web app
+
+A static site for https://scaling.solytics.de, built like volume 1. Nothing runs on a server.
+
+- **Core**: `webcore/` compiles the Rust model to wasm (`make wasm`; wasm-bindgen-cli and binaryen are pinned in the `Dockerfile`). The browser runs the same model as the headless runs.
+- **UI**: `ui/` (Vue 3, Vite, Tailwind, Observable Plot, KaTeX), in German and English. Text lives in `content/{story,laws,explore,ui}.{de,en}.toml`. It repeats report numbers by hand: update it after a report changes.
+- **Pages**: `ui/scripts/prerender.mjs` writes one `index.html` per URL (status 200, content in the HTML) plus `sitemap.xml`. `404.html`, `CNAME`, `robots.txt` and `og.png` come from `ui/public/`. `og.png` is built from `og.svg` with `convert -density 96 -background none og.svg -depth 8 og.png`.
+- **Reports**: `make report` copies the rendered HTML to `web/reports/` (German) and `web/reports/en/`. The reports load MathJax from `/mathjax`, which `make web` copies from npm. The law pages link to anchors in them (`organisms.html#kleiber`, `growth.html#plateau`, `cities.html#findings`, `companies.html#mortality`).
+- **Check**: `ui/scripts/check-site.mjs` runs at the end of `make web`. It fails on third-party URLs, missing imprint or privacy links, pages without title, canonical, hreflang or sitemap entry, and missing static files. With `--strict` (used by `make publish`) it also fails on any sitemap URL missing from `web/`, so the reports must be built.
+- **Preview**: `make up` serves `web/` through nginx on 127.0.0.1:8789 and a Cloudflare quick tunnel; `make url` prints the address. The host is headless, so look at the tunnel URL, never at localhost.
+- **Publish**: `make publish` runs only on a clean `main` equal to `origin/main`. It empties `web/`, runs `make report web`, runs the strict check, copies `web/` to the site repo (`SITE_REPO`, default `git@github.com:solytics/scaling-sim-site.git`) and pushes as Jens's GitHub noreply identity. Only `web/` becomes public.
+
+Three outside steps are still open. Each needs Jens's go:
+
+1. Create the GitHub repo for `scaling-sim` and push `main`.
+2. Create `solytics/scaling-sim-site` with GitHub Pages on `main` and the custom domain `scaling.solytics.de`, then add the DNS CNAME `scaling` → `solytics.github.io`.
+3. Run `make publish`. Afterwards add a header link to volume 2 in network-success-sim (a separate change there).
 
 ## Data sources
 
