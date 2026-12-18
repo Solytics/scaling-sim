@@ -8,3 +8,6 @@
 /web/*
 !/web/.gitkeep
 /ui/src/wasm
+
+# npm (ui/)
+node_modules/

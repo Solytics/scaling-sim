@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+/* Swiss / data journalism. Type: IBM Plex Sans only, Major Third (1.25) on 16 px.
+   Space: 8 px base, 4 px for fine detail. Colour: neutral greys, one muted blue for dots,
+   signal red only for "look here" (newest dot and its links, hub label), black for emphasis.
+   static: the canvas reads the colours as CSS variables. */
+@theme static {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+
+  --breakpoint-xs: 22.5rem; /* 360 px: room for the step dots */
+  --breakpoint-3xl: 100rem; /* 1600 px: wider card, slightly larger type */
+
+  --color-paper: #ffffff;
+  --color-surface: #f4f4f2;
+  --color-ink: #141414; /* 18.4:1 */
+  --color-ink2: #3d3d3d; /* 10.9:1 */
+  --color-press: #3a3a3a; /* primary button hover */
+  --color-muted: #666666; /* 5.7:1, notes */
+  --color-faint: #8a8a8a; /* empty step dots, other runs' bars */
+  --color-hair: #d6d6d6; /* 1 px rules */
+  --color-track: #e6e6e6; /* empty bar */
+  --color-node: #6a7f99; /* size = contacts */
+  --color-link: #cdd3db; /* network links */
+  --color-quality-low: #c5cfdb;
+  --color-quality-high: #22344a;
+  --color-accent: #d6001c; /* look here, 5.4:1 */
+
+  --text-tick: 0.75rem;
+  --text-tick--line-height: 1.3;
+  --text-note: 0.875rem;
+  --text-note--line-height: 1.5;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-ui: 1rem;
+  --text-ui--line-height: 1.35;
+  --text-btn: 1.0625rem;
+  --text-btn--line-height: 1.2;
+  --text-takeaway: 1.125rem;
+  --text-takeaway--line-height: 1.45;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.4;
+  --text-h3: 1.5625rem;
+  --text-h3--line-height: 1.15;
+  --text-h2: 1.9375rem;
+  --text-h2--line-height: 1.12;
+  --text-n39: 2.4375rem;
+  --text-n39--line-height: 1;
+  --text-n61: 3.8125rem;
+  --text-n61--line-height: 0.95;
+  --text-n76: 4.75rem;
+  --text-n76--line-height: 0.92;
+
+  --tracking-hero: -0.045em;
+  --tracking-head: -0.015em;
+  --tracking-label: 0.08em;
+
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  --ease-press: cubic-bezier(0.3, 0, 0.5, 1);
+
+  --animate-nudge: nudge 500ms cubic-bezier(0.2, 0, 0, 1) 2;
+  @keyframes nudge {
+    50% {
+      transform: translateX(4px);
+    }
+  }
+}
+
+/* Two columns (network | card) on wide screens and on short landscape screens (phones turned
+   sideways), where a stacked network would be a strip. */
+@custom-variant wide {
+  @media (min-width: 64rem), (orientation: landscape) and (max-height: 37.5rem) {
+    @slot;
+  }
+}
+
+@layer base {
+  /* Type is in rem: one step up on tablets held upright and on large screens. */
+  @media (min-width: 48rem) and (orientation: portrait), (min-width: 100rem) {
+    html {
+      font-size: 106.25%;
+    }
+  }
+  :root {
+    --card-w: clamp(20rem, 44vw, 28.5rem);
+  }
+  @media (min-width: 100rem) {
+    :root {
+      --card-w: clamp(28.5rem, 30vw, 35rem);
+    }
+  }
+  body {
+    font-feature-settings: 'kern' 1, 'tnum' 1;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Interaction: colour changes only, 150 ms, own curve. Focus is a hard ink ring, never the accent. */
+@utility ix {
+  transition-property: background-color, color, border-color, text-decoration-color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-ui);
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  &:active {
+    transition-timing-function: var(--ease-press);
+  }
+}
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+@utility caps {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+@utility scroll-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-hair) transparent;
+}
+
+/* long display formulas scroll on phones instead of breaking the card */
+.katex-display {
+  margin: 0.4em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}

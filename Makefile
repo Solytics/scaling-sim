@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 RUN := docker compose run --rm rust
 
-.PHONY: image test sim data report wasm up url down
+.PHONY: image test sim data report wasm web up url down
 
 image:
 	docker compose --profile dev build
@@ -74,6 +74,11 @@ wasm:
 	$(RUN) sh -c 'cd webcore && cargo build --release --target wasm32-unknown-unknown \
 	  && wasm-bindgen --target web --no-typescript --out-dir ../ui/src/wasm /target/wasm32-unknown-unknown/release/webcore.wasm \
 	  && wasm-opt -Oz --strip-debug --strip-producers -o ../ui/src/wasm/webcore_bg.wasm ../ui/src/wasm/webcore_bg.wasm'
+
+# Web app stage 2 (host: npm): tests, build, one prerendered page per URL, MathJax for the reports, site check.
+web: wasm
+	cd ui && npm ci && npm test && rm -rf ../web/assets ../web/mathjax && npm run build && node scripts/prerender.mjs \
+	  && cp -r node_modules/mathjax/es5 ../web/mathjax && node scripts/check-site.mjs
 
 up:
 	@test "$$(git rev-parse --show-toplevel)" = "$$HOME/repos/scaling-sim" || { echo "up: run from ~/repos/scaling-sim" >&2; exit 1; }
