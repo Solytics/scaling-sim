@@ -63,3 +63,19 @@ fn city_sources_are_listed() {
         assert!(ids.contains(&id), "missing source: {id}");
     }
 }
+
+#[test]
+fn company_sources_are_listed() {
+    let tsv = read("analysis/sources.tsv");
+    let bib = read("analysis/references.bib");
+    let ids: Vec<&str> = tsv.lines().filter_map(|l| l.split('\t').next()).collect();
+    for year in 2012..=2025 {
+        for q in 1..=4 {
+            let id = format!("sec_{year}q{q}");
+            assert!(ids.contains(&id.as_str()), "missing source: {id}");
+        }
+    }
+    for key in ["daepp2015", "sec2025fsds"] {
+        assert!(bib.contains(&format!("{{{key},")), "missing bib key: {key}");
+    }
+}

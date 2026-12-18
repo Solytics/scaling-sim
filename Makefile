@@ -32,6 +32,8 @@ sim:
 # AnAge serves only its latest release. A CRAN 404 means the tarball moved to .../src/contrib/Archive/asbio/.
 # DBnomics files change when DBnomics re-indexes. Then inspect the file and update sha256 and downloaded together.
 # Dryad rows need an API token; it is fetched only when the TSV has a datadryad.org URL.
+# SEC rows (about 5.5 GB in total) need a contact in ~/.secrets/sec.env (SEC_USER_AGENT); SEC blocks anonymous clients.
+# A file whose hash matches is not downloaded again, so the large files stay on disk to make reruns cheap.
 data:
 	@set -eo pipefail; mkdir -p data/raw; \
 	if grep -q datadryad.org analysis/sources.tsv; then \
@@ -43,10 +45,21 @@ data:
 	    | sed -n 's/.*"access_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p') || token=; \
 	  [ -n "$$token" ] || { echo "Dryad token request failed"; exit 1; }; \
 	fi; \
+	if grep -q sec.gov analysis/sources.tsv; then \
+	  [ -f ~/.secrets/sec.env ] || { echo "SEC contact missing: see CLAUDE.md"; exit 1; }; \
+	  . ~/.secrets/sec.env; \
+	  [ -n "$$SEC_USER_AGENT" ] || { echo "SEC contact missing: see CLAUDE.md"; exit 1; }; \
+	fi; \
 	tail -n +2 analysis/sources.tsv | while IFS=$$'\t' read -r id file url lic bib date sha; do \
-	  case $$url in *datadryad.org*) h="Authorization: Bearer $$token";; *) h="X-None: 1";; esac; \
+	  if [ -f data/raw/$$file ] && echo "$$sha  data/raw/$$file" | sha256sum -c --status -; then \
+	    echo "data/raw/$$file: OK (cached)"; continue; fi; \
+	  case $$url in \
+	    *datadryad.org*) h="Authorization: Bearer $$token";; \
+	    *sec.gov*) h="User-Agent: $$SEC_USER_AGENT";; \
+	    *) h="X-None: 1";; esac; \
 	  printf '%s\n' "$$h" | curl -fsSL -H @- -o data/raw/$$file "$$url"; \
 	  echo "$$sha  data/raw/$$file" | sha256sum -c -; \
+	  case $$url in *sec.gov*) sleep 0.2;; esac; \
 	done
 
 # Reports in German (analysis/*.qmd) and English (analysis/en/*.qmd); code in analysis/R/
