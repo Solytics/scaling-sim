@@ -52,7 +52,7 @@ const again = () => {
         <svg v-else width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M0 0l12 7-12 7z" fill="currentColor" /></svg>
         <span class="hidden lg:inline">{{ running ? ui.pause : ui.play }}</span>
       </button>
-      <p class="tnum line-clamp-2 min-w-0 flex-1 text-tick text-ink2 lg:text-note">{{ state.facts }}</p>
+      <p class="tnum min-w-0 flex-1 text-tick text-ink2 lg:text-note">{{ state.facts }}</p>
       <p v-if="view === 'firms' && state.count != null" class="tnum flex shrink-0 items-baseline gap-1 text-ui text-muted lg:gap-2">
         <span class="font-semibold text-ink lg:text-n39 lg:font-light lg:tracking-tight">{{ state.count }}</span>
         {{ ui.alive }}

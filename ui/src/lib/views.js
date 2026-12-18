@@ -70,6 +70,9 @@ export function clampSlider(s, v) {
  * Time shown for the growth curve dm/dt = m^b − c·m: below b = 1 six relaxation times 1/(c(1−b)),
  * enough to reach the plateau; from b = 1 on the curve ends at its mass cap long before.
  */
+// c of a growth view: chapters set it (b > 1 runs with c = 0, like the report); sliders keep 0.1
+export const growthUpkeep = (params) => params.c ?? 0.1
+
 export const growthSpan = (b, c = 0.1) => (b < 1 ? 6 / (c * (1 - b)) : 1000)
 
 /**

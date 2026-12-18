@@ -6,6 +6,7 @@ import { tree } from '../wasm/webcore.js'
 import { fill } from '../content.js'
 import { palette, reducedMotion, treeLayout } from '../lib/views.js'
 import { useCanvas } from '../composables/useCanvas.js'
+import { watchRestart } from '../composables/watchRestart.js'
 import { useRun } from '../composables/useRun.js'
 
 const props = defineProps({ params: Object, ui: Object, running: Boolean, run: Number, still: Boolean })
@@ -80,7 +81,7 @@ function restart() {
 }
 
 onMounted(restart)
-watch(() => [JSON.stringify(props.params), props.run], restart)
+watchRestart(props, restart)
 watch(() => props.ui, () => info && report())
 </script>
 

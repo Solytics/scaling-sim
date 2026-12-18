@@ -67,6 +67,10 @@ test('the tour: six chapters, same ids, views and params in both languages, lay 
   }
 })
 
+test('chapter 4 draws the report run (b = 1.25, c = 0), like its cycle bars', () => {
+  for (const lang of LANGS) expect(TEXTS[lang].story.find((c) => c.id === 'singularity').params.c).toBe(0)
+})
+
 test('four laws, each with short title, text, formula, source and a report link in its language', () => {
   for (const lang of LANGS) {
     const laws = TEXTS[lang].laws

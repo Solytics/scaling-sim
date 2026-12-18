@@ -7,6 +7,7 @@ import { City } from '../wasm/webcore.js'
 import { fill } from '../content.js'
 import { palette, reducedMotion } from '../lib/views.js'
 import { useCanvas } from '../composables/useCanvas.js'
+import { watchRestart } from '../composables/watchRestart.js'
 import { useRun } from '../composables/useRun.js'
 
 const props = defineProps({ params: Object, ui: Object, lang: String, running: Boolean, run: Number, still: Boolean })
@@ -118,7 +119,7 @@ function restart() {
 
 onMounted(restart)
 onBeforeUnmount(() => city?.free())
-watch(() => [JSON.stringify(props.params), props.run], restart)
+watchRestart(props, restart)
 watch(() => props.ui, () => city && report())
 </script>
 

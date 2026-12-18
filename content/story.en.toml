@@ -35,7 +35,7 @@ source = "Bettencourt, Science 340 (2013) · Bettencourt et al., PNAS 104 (2007)
 [[chapter]]
 id = "singularity"
 view = "growth"
-params = { b = 1.25, cycles = true }
+params = { b = 1.25, c = 0, cycles = true }
 title = "Faster and faster"
 lead = "Now output grows faster than size. That is how West and Bettencourt see cities. Watch the curve shoot up and each cycle get shorter."
 takeaway = "Growth that speeds itself up hits a wall in finite time. According to West and Bettencourt, only the next innovation pushes the wall back, and each must come sooner."

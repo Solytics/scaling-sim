@@ -5,14 +5,15 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as Plot from '@observablehq/plot'
 import { cycles, grow } from '../wasm/webcore.js'
-import { decades, growthSpan, palette, reducedMotion } from '../lib/views.js'
+import { decades, growthSpan, growthUpkeep, palette, reducedMotion } from '../lib/views.js'
+import { watchRestart } from '../composables/watchRestart.js'
 import { useRun } from '../composables/useRun.js'
 
 const props = defineProps({ params: Object, ui: Object, running: Boolean, run: Number, still: Boolean })
 const emit = defineEmits(['state'])
 
-// the growth report's run: a = 1, c = 0.1, m0 = 1; the curve stops at the mass cap
-const [A, C, M0, M_CAP, POINTS] = [1, 0.1, 1, 1e12, 400]
+// the growth report's run: a = 1, m0 = 1; c = 0.1 below b = 1, 0 for the b = 1.25 chapter (params.c); the curve stops at the mass cap
+const [A, M0, M_CAP, POINTS] = [1, 1, 1e12, 400]
 const FACTOR = 10
 const COUNT = 8
 const SECONDS = 5
@@ -81,7 +82,8 @@ function render() {
 
 function restart() {
   const b = props.params.b
-  const flat = grow(A, b, C, M0, growthSpan(b, C), M_CAP, POINTS)
+  const c = growthUpkeep(props.params)
+  const flat = grow(A, b, c, M0, growthSpan(b, c), M_CAP, POINTS)
   pts = []
   for (let i = 0; i < flat.length; i += 2) pts.push([flat[i], flat[i + 1]])
   tEnd = pts.at(-1)[0]
@@ -94,8 +96,9 @@ function restart() {
     return render()
   }
   start((dt) => {
+    const before = progress
     if (props.running) progress = Math.min(1, progress + dt / SECONDS)
-    render()
+    if (progress !== before) render() // a paused view keeps its charts
     if (done()) report()
     return !done()
   })
@@ -108,7 +111,7 @@ onMounted(() => {
   resize.observe(el.value)
 })
 onBeforeUnmount(() => resize?.disconnect())
-watch(() => [JSON.stringify(props.params), props.run], restart, { flush: 'post' })
+watchRestart(props, restart, { flush: 'post' })
 watch(() => props.ui, () => {
   report()
   render()

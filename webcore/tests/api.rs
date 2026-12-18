@@ -87,6 +87,12 @@ fn facts_switch_decimal_mark() {
 fn firms_use_the_report_parameters() {
     let b1: Value = serde_json::from_str(&Firms::new(1.0, 0.25, 10, 1).facts("en")).unwrap();
     assert_eq!(b1["plateau"], "–");
+    // without noise a firm grows at a - c: 0.05 at b = 1 only if a = 0.15
+    let mut f = Firms::new(1.0, 0.0, 1, 1);
+    f.step(400);
+    let expected = 0.5 * (0.05 * f.t()).exp();
+    let m = f.masses()[0];
+    assert!(f.t() > 1.0 && (m / expected - 1.0).abs() < 0.02, "m = {m}, expected {expected} at t = {}", f.t());
 }
 
 #[test]

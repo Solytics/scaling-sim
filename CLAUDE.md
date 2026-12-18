@@ -12,7 +12,7 @@ Geoffrey West's scaling theory (organisms, cities, companies) as simulation plus
 - Findings come from headless runs + CSV + R. The web app is for watching, never for measuring.
 - Tests first. No commits without Jens's go.
 - Publish only via `make publish`. Only `web/` is public (it goes to the site repo); never push `data/`, `analysis/` or `docs/` there. Why: the site repo is world-readable and holds the raw data otherwise.
-- `make publish`, the GitHub repos, the site repo and DNS (`scaling.solytics.de`) need Jens's go each time.
+- `make publish`, the GitHub repos, the site repo and DNS (`scaling.solytics.de`) need Jens's go each time. Why: these actions are public and hard to undo.
 - Copy setup and conventions from network-success-sim (Makefile, Docker, webcore, ui, content tests, reports); read its CLAUDE.md quirks before copying.
 - Only open data. Record source, licence and download date for every dataset.
 
@@ -22,7 +22,7 @@ Geoffrey West's scaling theory (organisms, cities, companies) as simulation plus
 - Dryad downloads need an API account. Jens creates it via ORCID on datadryad.org (My account, API account). Credentials go in `~/.secrets/dryad.env` as `DRYAD_CLIENT_ID` and `DRYAD_CLIENT_SECRET`; tokens last 10 h. Sieg 2009 and Naya 2018 wait for it: their bib entries exist, their `sources.tsv` rows do not. `make data` needs the TSV row to fetch a token.
 - `make data` fails on a hash mismatch, on purpose. AnAge serves only its latest release, so a mismatch may mean a new release: inspect it, then update `sha256` and `downloaded` together.
 - CRAN moves old tarballs to `src/contrib/Archive/asbio/`. A 404 on `asbio` means that.
-- `analysis/R/growth.R` and `analysis/R/companies.R` repeat the `make sim` parameters (growth: a, c, m0; firms: a, b, c, sigma). Change both together, or the report describes other runs than the CSVs hold. `companies.R` checks only b and sigma against the CSVs; a and c are not in the CSVs and are not checked.
+- `analysis/R/growth.R` and `analysis/R/companies.R` repeat the `make sim` parameters (growth: a, c, m0; firms: a, b, c, sigma). Change both together, or the report describes other runs than the CSVs hold. `companies.R` checks only b and sigma against the CSVs; a and c are not in the CSVs and are not checked. The app repeats them too, with no test: `webcore/src/lib.rs` `Firms::new`, `ui/src/components/FirmsView.vue` (FLOOR, T_MAX), `GrowthView.vue` (a, c, m0; chapter 4 sets c = 0 in the story TOML) and `CityView.vue` (BUDGET). Change them with `make sim`, or the app shows another model than the report.
 - Report code lives in `analysis/R/<report>.R`, read with `knitr::read_chunk`; the `.qmd` files hold prose and empty labelled chunks only. Change German and English together; `tests/reports.rs` checks anchors and chunks.
 - Every number in the prose comes from inline R. Typed qualitative claims sit behind `stopifnot`, so a data change fails the render instead of printing a false sentence.
 - Add a reference only after resolving its DOI at doi.org (Crossref or DataCite). A dataset without a DOI gets `@misc` with `url` and `urldate`. `tests/sources.rs` checks only that each entry has a `doi` or `url`, not that it is real. Why: unverified citations slip into reports.
@@ -35,4 +35,3 @@ Geoffrey West's scaling theory (organisms, cities, companies) as simulation plus
 - Debian's binaryen 108 corrupts Rust 1.100 wasm; the image pins binaryen `version_133`. Bump both pins only together with a `make wasm` run.
 - `make up` runs only from `~/repos/scaling-sim` (guard in the Makefile). A worktree would serve its own `web/` and clash with the fixed ports and subnet. `make url` prints the tunnel URL.
 - `content/*.toml` repeats report numbers by hand. Update it after a report changes; no test compares them.
-- Web pipeline: `make report` (host) copies the report HTML to `web/reports/` and `web/reports/en/`. `make web` builds `ui/` into `web/` and ends with `check-site.mjs` (`--strict` adds: every sitemap URL exists, reports included). The law links in `content/laws.*.toml` point to anchors in those reports.

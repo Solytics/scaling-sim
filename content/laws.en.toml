@@ -62,7 +62,7 @@ and half were gone after about ten years.
 In the filings with the US Securities and Exchange Commission (SEC) from 2012 to 2025, new firms stop filing \
 annual reports at about 11 % a year from their fourth annual report on, with no trend up to age 11. The half-life is about six years. \
 Firms already filing in 2012 stop less often; age, period and selection cannot be told apart. \
-Stopping is not bankruptcy: a merger, a takeover or going private ends the filings too.
+Stopping need not mean bankruptcy: a merger, a takeover or going private ends the filings too.
 
 In the model the risk stays because the firm sits on a plateau; with $b = 1$ it would grow away. \
 That is built in. Whether real firms have a plateau, the short age window of the data cannot show."""
