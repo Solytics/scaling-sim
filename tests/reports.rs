@@ -72,3 +72,39 @@ fn code_lives_in_one_r_file() {
         }
     }
 }
+
+/// Every law card links a report section in its own language: `reports/<r>.html#a` (German)
+/// or `reports/en/<r>.html#a` (English), and the anchor exists in that qmd.
+#[test]
+fn app_links_land_on_an_anchor_in_their_language() {
+    for lang in LANGS {
+        let prefix = if lang == "de" {
+            "reports/".to_string()
+        } else {
+            format!("reports/{lang}/")
+        };
+        let laws = scaling_sim::content::raw(lang)
+            .into_iter()
+            .find(|(name, _)| *name == "laws")
+            .unwrap()
+            .1;
+        let links: Vec<&str> = laws
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix("report = "))
+            .map(|v| v.trim_matches('"'))
+            .collect();
+        assert_eq!(links.len(), 4, "{lang}: one link per law");
+        for link in links {
+            let rest = link
+                .strip_prefix(&prefix)
+                .unwrap_or_else(|| panic!("{lang} {link}: not under {prefix}"));
+            let (file, anchor) = rest.split_once('#').unwrap_or_else(|| panic!("{lang} {link}: no anchor"));
+            let report = file.strip_suffix(".html").expect("html link");
+            assert!(REPORTS.contains(&report), "{lang} {link}: unknown report");
+            assert!(
+                anchors(&qmd(lang, report)).contains(anchor),
+                "{lang} {link}: no anchor"
+            );
+        }
+    }
+}

@@ -1,0 +1,86 @@
+# Explore: one page per model. German twin: explore.de.toml (same keys and numbers).
+# question, lead, reading – lay text: no TeX, no `{name}` placeholders
+# [[<model>.slider]] – one slider: key (the model parameter), label, help, min, max, step, value (default)
+
+[growth]
+question = "When does growth stop?"
+lead = "A body takes in energy and pays its upkeep from it. The exponent b says how strongly energy grows with size."
+reading = "Time runs to the right, mass upwards. Below b = 1 the curve flattens: upkeep catches up with energy. Above 1 energy outgrows upkeep once the body is large enough, and the curve shoots up."
+
+[[growth.slider]]
+key = "b"
+label = "Exponent b"
+help = "How strongly energy grows with size"
+min = 0.5
+max = 1.25
+step = 0.05
+value = 0.75
+
+[organism]
+question = "How does blood reach every cell?"
+lead = "Each vessel splits into the same number of branches, level by level, down to the finest tubes, the capillaries."
+reading = "Each level has as many branches as the one before times the branching. More levels mean a larger animal. The exponent comes close to three quarters only with very many levels."
+
+[[organism.slider]]
+key = "branching"
+label = "Branches per fork"
+help = "How many branches a vessel splits into"
+min = 2
+max = 4
+step = 1
+value = 2
+
+[[organism.slider]]
+key = "levels"
+label = "Levels"
+help = "How often the network branches"
+min = 4
+max = 12
+step = 1
+value = 8
+
+[city]
+question = "What grows faster than the city?"
+lead = "People settle on an area, roads connect them all, and everyone walks a stretch and meets others on the way."
+reading = "Alpha says how the area grows with population. At two thirds the large city gets denser: roads grow more slowly than the city, encounters faster. At 1 every city is equally dense, and everything grows in step. The area is built in; the exponents follow from it."
+
+[[city.slider]]
+key = "alpha"
+label = "Area exponent α"
+help = "How the area grows with population"
+min = 0.5
+max = 1.0
+step = 0.01
+value = 0.67
+
+[[city.slider]]
+key = "n"
+label = "Inhabitants"
+help = "How many people live in the city"
+min = 50
+max = 800
+step = 50
+value = 300
+
+[firms]
+question = "Which firms survive?"
+lead = "Every firm grows by the same equation, but good and bad years push it around. If it falls below the line, it dies."
+reading = "Below b = 1 the firms reach a plateau and stay within reach of the line: the risk remains. At b = 1 they grow away, and dying fades. More chance means more deaths."
+
+[[firms.slider]]
+key = "b"
+label = "Exponent b"
+help = "Below 1 there is a plateau, at 1 there is none"
+min = 0.6
+max = 1.0
+step = 0.05
+value = 0.75
+
+[[firms.slider]]
+key = "sigma"
+label = "Chance σ"
+help = "How strongly good and bad years shake the size"
+min = 0.05
+max = 0.3
+step = 0.01
+value = 0.16

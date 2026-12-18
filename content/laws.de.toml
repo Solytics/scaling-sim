@@ -1,0 +1,70 @@
+# Four scaling laws, shown as cards in the last chapter. English twin: laws.en.toml.
+# title   – the law in one sentence
+# short   – card title, at most 12 words
+# says    – what it means and what the data show; `$…$` is TeX (KaTeX)
+# formula – TeX, shown as a display formula (literal string: a backslash stays a backslash)
+# source  – plain-text citation; every reference is in analysis/references.bib
+# report  – the report section that measures it: reports/<report>.html#<anchor>
+# Numbers in `says` come from the reports; change them when a report changes.
+# A line ending in a backslash continues the paragraph; an empty line starts a new one.
+
+[[law]]
+title = "Der Stoffwechsel wächst langsamer als die Masse."
+short = "Größere Tiere brauchen pro Kilo weniger Energie."
+says = """
+Ein Tier, das 10.000-mal so schwer ist, braucht nicht 10.000-mal so viel Energie, \
+nach Kleibers Regel nur etwa 1000-mal so viel. West, Brown und Enquist leiten den Exponenten ¾ \
+aus dem Netz der Blutgefäße ab: Es füllt den Körper, und seine feinsten Röhren sind bei Maus und Wal gleich groß.
+
+Doch ¾ gilt im Modell erst für unendlich große Netze. Für Säugetiere messen wir etwa 0,7, \
+zwischen ⅔ und ¾. Einen gemeinsamen Wert für alle Tierklassen finden wir nicht."""
+formula = '$B \propto M^{3/4}$'
+source = "Kleiber, Hilgardia 6 (1932) · West, Brown & Enquist, Science 276 (1997) · White & Seymour, PNAS 100 (2003)"
+report = "reports/organisms.html#kleiber"
+
+[[law]]
+title = "Wachstum hört auf, wenn die Energie langsamer wächst als der Erhalt."
+short = "Wächst der Erhalt schneller als die Energie, endet das Wachstum."
+says = """
+Ein Körper nimmt Energie auf, sie wächst wie $m^{b}$. Der Erhalt wächst genau mit der Masse: \
+Jede Zelle kostet gleich viel. Ist $b < 1$, holt der Erhalt die Energie ein, und die Masse bleibt auf einem Plateau.
+
+Ist $b > 1$ und kostet Erhalt nichts, wird die Masse in endlicher Zeit unendlich groß. \
+Bei $b = 5/4$ dauert jeder Zyklus, in dem sie sich verzehnfacht, gut halb so lang wie der vorige. \
+Das ist Wests Argument für Städte, kein Messergebnis."""
+formula = '$\dfrac{dm}{dt} = a\,m^{b} - c\,m, \qquad m^{*} = \left(\dfrac{a}{c}\right)^{1/(1-b)}$'
+source = "West, Brown & Enquist, Nature 413 (2001) · Bettencourt et al., PNAS 104 (2007)"
+report = "reports/growth.html#plateau"
+
+[[law]]
+title = "In größeren Städten wächst die Infrastruktur langsamer als die Einwohnerzahl, die Wirtschaft schneller."
+short = "Straßen wachsen langsamer als die Stadt, die Wirtschaft schneller."
+says = """
+Im Modell von Bettencourt wird eine große Stadt dichter: Ihre Fläche wächst nur mit $N^{2/3}$. \
+Dann wächst das Straßennetz mit $N^{5/6}$, die Zahl der Begegnungen und damit die Wirtschaft mit $N^{7/6}$. \
+Diese Exponenten sind eingebaut, nicht entdeckt.
+
+In den Daten stimmt die Richtung, die genaue Zahl nicht. In 33 OECD-Ländern wächst das BIP mit etwa 1,11, \
+Straßen in den USA mit etwa 0,85. In Deutschland lässt sich das BIP der Kreise nicht von 1 unterscheiden. \
+Arcaute und Kollegen zeigen, dass die Grenzen einer Stadt den Exponenten verschieben können; \
+für Deutschland finden wir zwischen Kreisen und Stadtregionen keinen erkennbaren Unterschied."""
+formula = '$L \propto N^{5/6}, \qquad Y \propto N^{7/6}$'
+source = "Bettencourt, Science 340 (2013) · Bettencourt et al., PNAS 104 (2007) · Arcaute et al., J. R. Soc. Interface 12 (2015)"
+report = "reports/cities.html#findings"
+
+[[law]]
+title = "Firmen sterben in jedem Alter etwa gleich oft."
+short = "Das Sterberisiko einer Firma sinkt nicht mit dem Alter."
+says = """
+Daepp und Kollegen verfolgten US-Firmen von 1950 bis 2009: Ihr Risiko zu verschwinden hing nicht vom Alter ab, \
+nach etwa zehn Jahren war die Hälfte fort.
+
+In den Meldungen an die US-Börsenaufsicht SEC von 2012 bis 2025 hören neue Firmen ab ihrem vierten Jahresbericht \
+jedes Jahr zu etwa 11 % auf, Jahresberichte einzureichen, ohne Trend bis Alter 11. Die Halbwertszeit beträgt rund sechs Jahre. \
+Aufhören heißt nicht Pleite: Auch eine Übernahme oder ein Rückzug von der Börse beendet die Meldungen.
+
+Im Modell bleibt das Risiko, weil die Firma auf einem Plateau verharrt; mit $b = 1$ wüchse sie davon. \
+Das ist eingebaut. Ob echte Firmen ein Plateau haben, kann das kurze Altersfenster der Daten nicht zeigen."""
+formula = '$S(t) = (1-h)^{t}, \qquad t_{1/2} = \dfrac{\ln 2}{-\ln(1-h)}$'
+source = "Daepp, Hamilton, West & Bettencourt, J. R. Soc. Interface 12 (2015) · U.S. SEC, Financial Statement Data Sets"
+report = "reports/companies.html#mortality"

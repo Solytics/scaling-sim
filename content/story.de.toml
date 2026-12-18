@@ -1,0 +1,60 @@
+# The tour: six chapters, in order. English twin: story.en.toml (same ids, views, params).
+# id       – the chapter's slug
+# view     – tree | growth | city | firms | none (none: the chapter shows the law cards)
+# params   – the view's settings for this chapter
+# title, lead, takeaway – lay text: no TeX, no `{name}` placeholders (shown as written)
+# source   – plain-text citation; every reference is in analysis/references.bib
+
+[[chapter]]
+id = "organism"
+view = "tree"
+params = { branching = 2, levels = 8 }
+title = "Ein Elefant ist kein großer Hund"
+lead = "Blut erreicht jede Zelle über ein Netz, das sich immer weiter verzweigt. Schau, wie jede Ebene doppelt so viele Äste hat wie die vorige."
+takeaway = "Größe spart Energie. Nach West, Brown und Enquist braucht ein 10.000-mal schwereres Tier nur 1000-mal so viel. Daten von Säugetieren zeigen noch etwas weniger."
+source = "West, Brown & Enquist, Science 276 (1997) · Kleiber, Hilgardia 6 (1932)"
+
+[[chapter]]
+id = "growth"
+view = "growth"
+params = { b = 0.75 }
+title = "Warum Wachstum aufhört"
+lead = "Ein Körper nimmt Energie auf. Ein Teil erhält, was schon da ist, der Rest baut Neues. Schau, wohin die Kurve läuft."
+takeaway = "Der Erhalt kostet für jede Zelle gleich viel, die Energie wächst langsamer mit. Irgendwann frisst der Erhalt alles auf. Darum hört ein Hund nach etwa einem Jahr auf zu wachsen."
+source = "West, Brown & Enquist, Nature 413 (2001)"
+
+[[chapter]]
+id = "city"
+view = "city"
+params = { alpha = 0.6667, n = 300 }
+title = "Die Stadt als Netz"
+lead = "Menschen siedeln sich an, Straßen verbinden sie, und wer unterwegs ist, trifft andere. Schau, was schneller wächst als die Stadt."
+takeaway = "Doppelt so viele Menschen brauchen im Modell weniger als doppelt so viele Straßen und treffen sich mehr als doppelt so oft. In echten Städten stimmt die Richtung, die genaue Zahl nicht."
+source = "Bettencourt, Science 340 (2013) · Bettencourt et al., PNAS 104 (2007)"
+
+[[chapter]]
+id = "singularity"
+view = "growth"
+params = { b = 1.25, cycles = true }
+title = "Immer schneller"
+lead = "Jetzt wächst der Ertrag schneller als die Größe. So sehen West und Bettencourt Städte. Schau, wie die Kurve hochschießt und jeder Zyklus kürzer wird."
+takeaway = "Wachstum, das sich selbst beschleunigt, läuft in endlicher Zeit gegen eine Wand. Nach West und Bettencourt schiebt nur die nächste Innovation sie hinaus, und jede muss früher kommen."
+source = "Bettencourt et al., PNAS 104 (2007) · West, Brown & Enquist, Nature 413 (2001)"
+
+[[chapter]]
+id = "firms"
+view = "firms"
+params = { b = 0.75, sigma = 0.16 }
+title = "Firmen sterben, Städte nicht"
+lead = "Jeder Punkt ist eine Firma. Sie wächst bis zu einem Plateau, dann schubsen gute und schlechte Jahre sie hin und her. Wer unter die Linie fällt, stirbt."
+takeaway = "Rechne nicht damit, dass eine Firma mit dem Alter sicherer wird. Von den US-Firmen, die der Börsenaufsicht Jahresberichte schicken, schickt nach rund sechs Jahren die Hälfte keine mehr."
+source = "Daepp, Hamilton, West & Bettencourt, J. R. Soc. Interface 12 (2015) · U.S. SEC, Financial Statement Data Sets"
+
+[[chapter]]
+id = "takeaways"
+view = "none"
+params = {}
+title = "Was du mitnehmen kannst"
+lead = "Vier Regeln stecken in dieser Tour. Die Modelle bauen ihre Exponenten ein. Ob die Welt ihnen folgt, prüfen die Reports mit offenen Daten."
+takeaway = "Frag bei allem, was wächst, wie schnell Kosten und Ertrag mitwachsen. Davon hängt ab, ob es aufhört zu wachsen, immer schneller wird oder eines Tages verschwindet."
+source = "West, Brown & Enquist, Science 276 (1997) · Bettencourt, Science 340 (2013) · Daepp et al., J. R. Soc. Interface 12 (2015)"

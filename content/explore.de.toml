@@ -1,0 +1,86 @@
+# Explore: one page per model. English twin: explore.en.toml (same keys and numbers).
+# question, lead, reading – lay text: no TeX, no `{name}` placeholders
+# [[<model>.slider]] – one slider: key (the model parameter), label, help, min, max, step, value (default)
+
+[growth]
+question = "Wann hört Wachstum auf?"
+lead = "Ein Körper nimmt Energie auf und zahlt davon seinen Erhalt. Der Exponent b sagt, wie stark die Energie mit der Größe mitwächst."
+reading = "Nach rechts läuft die Zeit, nach oben die Masse. Unter b = 1 flacht die Kurve ab: Der Erhalt holt die Energie ein. Über 1 wächst die Energie schneller als der Erhalt, sobald der Körper groß genug ist, und die Kurve schießt nach oben."
+
+[[growth.slider]]
+key = "b"
+label = "Exponent b"
+help = "Wie stark die Energie mit der Größe wächst"
+min = 0.5
+max = 1.25
+step = 0.05
+value = 0.75
+
+[organism]
+question = "Wie erreicht Blut jede Zelle?"
+lead = "Jedes Gefäß teilt sich in gleich viele Äste, Ebene für Ebene, bis zu den feinsten Röhren, den Kapillaren."
+reading = "Jede Ebene hat so viele Äste wie die vorige mal die Verzweigung. Mehr Ebenen heißen ein größeres Tier. Der Exponent kommt erst bei sehr vielen Ebenen nahe an drei Viertel."
+
+[[organism.slider]]
+key = "branching"
+label = "Äste je Gabelung"
+help = "In wie viele Äste sich ein Gefäß teilt"
+min = 2
+max = 4
+step = 1
+value = 2
+
+[[organism.slider]]
+key = "levels"
+label = "Ebenen"
+help = "Wie oft sich das Netz verzweigt"
+min = 4
+max = 12
+step = 1
+value = 8
+
+[city]
+question = "Was wächst schneller als die Stadt?"
+lead = "Menschen siedeln auf einer Fläche, Straßen verbinden alle, und jeder geht ein Stück und trifft dabei andere."
+reading = "Alpha sagt, wie die Fläche mit der Einwohnerzahl wächst. Bei zwei Dritteln wird die große Stadt dichter: Straßen wachsen langsamer als die Stadt, Begegnungen schneller. Bei 1 ist jede Stadt gleich dicht, und alles wächst im Gleichschritt. Die Fläche ist eingebaut, die Exponenten folgen aus ihr."
+
+[[city.slider]]
+key = "alpha"
+label = "Flächenexponent α"
+help = "Wie die Fläche mit der Einwohnerzahl wächst"
+min = 0.5
+max = 1.0
+step = 0.01
+value = 0.67
+
+[[city.slider]]
+key = "n"
+label = "Einwohner"
+help = "Wie viele Menschen in der Stadt leben"
+min = 50
+max = 800
+step = 50
+value = 300
+
+[firms]
+question = "Welche Firmen überleben?"
+lead = "Jede Firma wächst nach derselben Gleichung, aber gute und schlechte Jahre schubsen sie hin und her. Fällt sie unter die Linie, stirbt sie."
+reading = "Unter b = 1 erreichen die Firmen ein Plateau und bleiben in Reichweite der Linie: Das Risiko bleibt. Bei b = 1 wachsen sie davon, und das Sterben lässt nach. Mehr Zufall heißt mehr Tote."
+
+[[firms.slider]]
+key = "b"
+label = "Exponent b"
+help = "Unter 1 gibt es ein Plateau, bei 1 nicht"
+min = 0.6
+max = 1.0
+step = 0.05
+value = 0.75
+
+[[firms.slider]]
+key = "sigma"
+label = "Zufall σ"
+help = "Wie stark gute und schlechte Jahre die Größe schwanken lassen"
+min = 0.05
+max = 0.3
+step = 0.01
+value = 0.16

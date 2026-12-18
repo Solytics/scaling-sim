@@ -1,0 +1,70 @@
+# Four scaling laws, shown as cards in the last chapter. German twin: laws.de.toml.
+# title   – the law in one sentence
+# short   – card title, at most 12 words
+# says    – what it means and what the data show; `$…$` is TeX (KaTeX)
+# formula – TeX, shown as a display formula (literal string: a backslash stays a backslash)
+# source  – plain-text citation; every reference is in analysis/references.bib
+# report  – the report section that measures it: reports/en/<report>.html#<anchor>
+# Numbers in `says` come from the reports; change them when a report changes.
+# A line ending in a backslash continues the paragraph; an empty line starts a new one.
+
+[[law]]
+title = "Metabolism grows more slowly than mass."
+short = "Larger animals need less energy per kilo."
+says = """
+An animal 10,000 times as heavy does not need 10,000 times as much energy; \
+by Kleiber's rule it needs only about 1,000 times as much. West, Brown and Enquist derive the exponent ¾ \
+from the network of blood vessels: it fills the body, and its finest tubes are the same size in a mouse and a whale.
+
+But in the model ¾ holds only for infinitely large networks. For mammals we measure about 0.7, \
+between ⅔ and ¾. We find no common value for all animal classes."""
+formula = '$B \propto M^{3/4}$'
+source = "Kleiber, Hilgardia 6 (1932) · West, Brown & Enquist, Science 276 (1997) · White & Seymour, PNAS 100 (2003)"
+report = "reports/en/organisms.html#kleiber"
+
+[[law]]
+title = "Growth stops when energy grows more slowly than upkeep."
+short = "When upkeep outgrows energy, growth ends."
+says = """
+A body takes in energy, which grows as $m^{b}$. Upkeep grows exactly with mass: \
+every cell costs the same. If $b < 1$, upkeep catches up with energy, and the mass stays on a plateau.
+
+If $b > 1$ and upkeep costs nothing, the mass becomes infinite in finite time. \
+With $b = 5/4$, each cycle in which it grows tenfold lasts a little over half as long as the one before. \
+That is West's argument for cities, not a measurement."""
+formula = '$\dfrac{dm}{dt} = a\,m^{b} - c\,m, \qquad m^{*} = \left(\dfrac{a}{c}\right)^{1/(1-b)}$'
+source = "West, Brown & Enquist, Nature 413 (2001) · Bettencourt et al., PNAS 104 (2007)"
+report = "reports/en/growth.html#plateau"
+
+[[law]]
+title = "In larger cities, infrastructure grows more slowly than population, the economy faster."
+short = "Roads grow more slowly than the city, the economy faster."
+says = """
+In Bettencourt's model a large city gets denser: its area grows only as $N^{2/3}$. \
+Then the road network grows as $N^{5/6}$, and the number of encounters, and with it the economy, as $N^{7/6}$. \
+These exponents are built in, not discovered.
+
+In the data the direction holds, the exact number does not. Across 33 OECD countries GDP grows with about 1.11, \
+US roads with about 0.85. In Germany the GDP of the Kreise (districts) cannot be told apart from 1. \
+Arcaute and colleagues show that where you draw a city's borders can shift the exponent; \
+for Germany we find no detectable difference between districts and urban areas."""
+formula = '$L \propto N^{5/6}, \qquad Y \propto N^{7/6}$'
+source = "Bettencourt, Science 340 (2013) · Bettencourt et al., PNAS 104 (2007) · Arcaute et al., J. R. Soc. Interface 12 (2015)"
+report = "reports/en/cities.html#findings"
+
+[[law]]
+title = "Firms die at about the same rate at every age."
+short = "A firm's risk of dying does not fall with age."
+says = """
+Daepp and colleagues followed US firms from 1950 to 2009: their risk of disappearing did not depend on age, \
+and half were gone after about ten years.
+
+In the filings with the US Securities and Exchange Commission (SEC) from 2012 to 2025, new firms stop filing \
+annual reports at about 11 % a year from their fourth annual report on, with no trend up to age 11. The half-life is about six years. \
+Stopping is not bankruptcy: a merger, a takeover or going private ends the filings too.
+
+In the model the risk stays because the firm sits on a plateau; with $b = 1$ it would grow away. \
+That is built in. Whether real firms have a plateau, the short age window of the data cannot show."""
+formula = '$S(t) = (1-h)^{t}, \qquad t_{1/2} = \dfrac{\ln 2}{-\ln(1-h)}$'
+source = "Daepp, Hamilton, West & Bettencourt, J. R. Soc. Interface 12 (2015) · U.S. SEC, Financial Statement Data Sets"
+report = "reports/en/companies.html#mortality"

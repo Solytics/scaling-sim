@@ -88,3 +88,21 @@ fn firms_use_the_report_parameters() {
     let b1: Value = serde_json::from_str(&Firms::new(1.0, 0.25, 10, 1).facts("en")).unwrap();
     assert_eq!(b1["plateau"], "–");
 }
+
+#[test]
+fn texts_have_both_languages() {
+    let keys = |lang: &str| -> Vec<String> {
+        let v: Value = serde_json::from_str(&webcore::texts(lang)).unwrap();
+        let o = v.as_object().unwrap_or_else(|| panic!("{lang}: not an object"));
+        assert!(o.values().all(|s| s.as_str().is_some_and(|s| !s.is_empty())), "{lang}: raw TOML strings");
+        o.keys().cloned().collect()
+    };
+    assert_eq!(keys("de"), ["explore", "laws", "story", "ui"]);
+    assert_eq!(keys("de"), keys("en"));
+}
+
+#[test]
+#[should_panic(expected = "unknown language")]
+fn texts_reject_an_unknown_language() {
+    webcore::texts("fr");
+}

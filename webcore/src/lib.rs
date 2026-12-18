@@ -167,3 +167,14 @@ impl Firms {
         ]))
     }
 }
+
+/// The app's texts of one language as JSON `{story, laws, explore, ui}`, each a raw TOML string
+/// (content/*.toml); the UI parses them. Panics on an unknown language.
+#[wasm_bindgen]
+pub fn texts(lang: &str) -> String {
+    let files: serde_json::Map<String, serde_json::Value> = scaling_sim::content::raw(lang)
+        .into_iter()
+        .map(|(name, toml)| (name.to_string(), toml.into()))
+        .collect();
+    serde_json::Value::Object(files).to_string()
+}

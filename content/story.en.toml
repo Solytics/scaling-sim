@@ -1,0 +1,60 @@
+# The tour: six chapters, in order. German twin: story.de.toml (same ids, views, params).
+# id       – the chapter's slug
+# view     – tree | growth | city | firms | none (none: the chapter shows the law cards)
+# params   – the view's settings for this chapter
+# title, lead, takeaway – lay text: no TeX, no `{name}` placeholders (shown as written)
+# source   – plain-text citation; every reference is in analysis/references.bib
+
+[[chapter]]
+id = "organism"
+view = "tree"
+params = { branching = 2, levels = 8 }
+title = "An elephant is not a big dog"
+lead = "Blood reaches every cell through a network that keeps branching. Watch how each level has twice as many branches as the one before."
+takeaway = "Size saves energy. According to West, Brown and Enquist, an animal 10,000 times heavier needs only 1,000 times as much. Mammal data show even a little less."
+source = "West, Brown & Enquist, Science 276 (1997) · Kleiber, Hilgardia 6 (1932)"
+
+[[chapter]]
+id = "growth"
+view = "growth"
+params = { b = 0.75 }
+title = "Why growth stops"
+lead = "A body takes in energy. Part of it maintains what is already there, the rest builds new tissue. Watch where the curve goes."
+takeaway = "Upkeep costs the same for every cell, while energy grows more slowly. At some point upkeep eats it all. That is why a dog stops growing after about a year."
+source = "West, Brown & Enquist, Nature 413 (2001)"
+
+[[chapter]]
+id = "city"
+view = "city"
+params = { alpha = 0.6667, n = 300 }
+title = "The city as a network"
+lead = "People settle, roads connect them, and whoever is on the move meets others. Watch what grows faster than the city."
+takeaway = "In the model, twice the people need less than twice the roads and meet more than twice as often. In real cities the direction holds, the exact number does not."
+source = "Bettencourt, Science 340 (2013) · Bettencourt et al., PNAS 104 (2007)"
+
+[[chapter]]
+id = "singularity"
+view = "growth"
+params = { b = 1.25, cycles = true }
+title = "Faster and faster"
+lead = "Now output grows faster than size. That is how West and Bettencourt see cities. Watch the curve shoot up and each cycle get shorter."
+takeaway = "Growth that speeds itself up hits a wall in finite time. According to West and Bettencourt, only the next innovation pushes the wall back, and each must come sooner."
+source = "Bettencourt et al., PNAS 104 (2007) · West, Brown & Enquist, Nature 413 (2001)"
+
+[[chapter]]
+id = "firms"
+view = "firms"
+params = { b = 0.75, sigma = 0.16 }
+title = "Firms die, cities don't"
+lead = "Each dot is a firm. It grows to a plateau, then good and bad years push it around. Whoever falls below the line dies."
+takeaway = "Don't expect a firm to get safer with age. Of the US firms that file annual reports with the SEC, half have stopped filing after about six years."
+source = "Daepp, Hamilton, West & Bettencourt, J. R. Soc. Interface 12 (2015) · U.S. SEC, Financial Statement Data Sets"
+
+[[chapter]]
+id = "takeaways"
+view = "none"
+params = {}
+title = "What you can take from it"
+lead = "Four rules are in this tour. The models build their exponents in. Whether the world follows them, the reports check with open data."
+takeaway = "Whenever something grows, ask how fast its costs and its output grow with it. That decides whether it stops growing, speeds up or one day disappears."
+source = "West, Brown & Enquist, Science 276 (1997) · Bettencourt, Science 340 (2013) · Daepp et al., J. R. Soc. Interface 12 (2015)"
