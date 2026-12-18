@@ -49,3 +49,15 @@ fn single_level_tree() {
     assert_eq!(t.capillaries(), 1.0);
     assert!((t.volume() - PI).abs() < 1e-12);
 }
+
+#[test]
+fn level_counts_are_powers() {
+    let t = Tree { branching: 3, levels: 4, poiseuille: 0 };
+    assert_eq!(t.level_counts(), vec![1, 3, 9, 27, 81]);
+}
+
+#[test]
+fn exponent_approaches_three_quarters() {
+    let t = Tree { branching: 2, levels: 30, poiseuille: 0 };
+    assert!((t.exponent() - 0.75).abs() < 0.01, "{}", t.exponent());
+}

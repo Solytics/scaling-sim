@@ -2,6 +2,7 @@
 
 use std::f64::consts::PI;
 
+#[derive(Debug, Clone, Copy)]
 pub struct Tree {
     pub branching: u32,
     pub levels: u32,
@@ -28,6 +29,17 @@ impl Tree {
             volume += count * PI * r * r * l;
         }
         volume
+    }
+
+    /// Vessels per level, nᵏ for k = 0..=levels.
+    pub fn level_counts(&self) -> Vec<u64> {
+        (0..=self.levels).map(|k| (self.branching as u64).pow(k)).collect()
+    }
+
+    /// Model exponent: slope of ln capillaries against ln volume between `levels - 1` and `levels`.
+    pub fn exponent(&self) -> f64 {
+        let up = Tree { levels: self.levels - 1, ..*self };
+        (self.capillaries() / up.capillaries()).ln() / (self.volume() / up.volume()).ln()
     }
 
     pub fn circulation_time(&self) -> f64 {

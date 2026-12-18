@@ -27,18 +27,17 @@ pub fn settle(n: usize, alpha: f64, rng: &mut SplitMix64) -> Vec<(f64, f64)> {
         .collect()
 }
 
-/// Euclidean minimum spanning tree by Prim in O(n²): (total length, adjacency list).
-pub fn spanning_tree(points: &[(f64, f64)]) -> (f64, Adjacency) {
+/// Prim in O(n²): the tree edges (node, parent, length) in insertion order.
+fn prim_edges(points: &[(f64, f64)]) -> Vec<(usize, usize, f64)> {
     let n = points.len();
-    let mut adj: Adjacency = vec![Vec::new(); n];
+    let mut edges = Vec::with_capacity(n.saturating_sub(1));
     if n == 0 {
-        return (0.0, adj);
+        return edges;
     }
     let dist = |i: usize, j: usize| (points[i].0 - points[j].0).hypot(points[i].1 - points[j].1);
     let mut in_tree = vec![false; n];
     let mut best: Vec<(f64, usize)> = (0..n).map(|j| (dist(0, j), 0)).collect();
     in_tree[0] = true;
-    let mut total = 0.0;
     for _ in 1..n {
         let (v, &(d, parent)) = best
             .iter()
@@ -47,9 +46,7 @@ pub fn spanning_tree(points: &[(f64, f64)]) -> (f64, Adjacency) {
             .min_by(|a, b| a.1.0.total_cmp(&b.1.0))
             .expect("a node outside the tree remains");
         in_tree[v] = true;
-        total += d;
-        adj[v].push((parent, d));
-        adj[parent].push((v, d));
+        edges.push((v, parent, d));
         for j in 0..n {
             if !in_tree[j] {
                 let dj = dist(v, j);
@@ -59,7 +56,66 @@ pub fn spanning_tree(points: &[(f64, f64)]) -> (f64, Adjacency) {
             }
         }
     }
-    (total, adj)
+    edges
+}
+
+/// Adjacency list from edges in insertion order (the order walks draw neighbours in).
+fn adjacency(n: usize, edges: &[(usize, usize, f64)]) -> Adjacency {
+    let mut adj: Adjacency = vec![Vec::new(); n];
+    for &(v, parent, d) in edges {
+        adj[v].push((parent, d));
+        adj[parent].push((v, d));
+    }
+    adj
+}
+
+/// Euclidean minimum spanning tree by Prim in O(n²): (total length, adjacency list).
+pub fn spanning_tree(points: &[(f64, f64)]) -> (f64, Adjacency) {
+    let edges = prim_edges(points);
+    // Summed in insertion order, as before.
+    let total = edges.iter().fold(0.0, |t, e| t + e.2);
+    (total, adjacency(points.len(), &edges))
+}
+
+/// A city for display: points, road edges and the disc radius.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Layout {
+    pub points: Vec<(f64, f64)>,
+    pub edges: Vec<(usize, usize)>,
+    pub radius: f64,
+}
+
+/// Settles `n` agents and builds the roads from one generator, as `simulate` does.
+pub fn layout(n: usize, alpha: f64, seed: u64) -> Layout {
+    let mut rng = SplitMix64::new(seed);
+    let points = settle(n, alpha, &mut rng);
+    let edges = prim_edges(&points).into_iter().map(|(v, p, _)| (v, p)).collect();
+    Layout { points, edges, radius: ((n as f64).powf(alpha) / PI).sqrt() }
+}
+
+/// The node path every agent with a road walks, with the rules and generator use of
+/// `interactions`: the steps over all paths equal its count for the same seed.
+pub fn walkers(layout: &Layout, budget: f64, seed: u64) -> Vec<Vec<usize>> {
+    let len = |i: usize, j: usize| {
+        (layout.points[i].0 - layout.points[j].0).hypot(layout.points[i].1 - layout.points[j].1)
+    };
+    let edges: Vec<_> = layout.edges.iter().map(|&(v, p)| (v, p, len(v, p))).collect();
+    let adj = adjacency(layout.points.len(), &edges);
+    let mut rng = SplitMix64::new(seed);
+    (0..adj.len())
+        .filter(|&i| !adj[i].is_empty())
+        .map(|start| {
+            let (mut cur, mut walked) = (start, 0.0);
+            let mut path = vec![start];
+            while walked < budget {
+                let (next, l) = adj[cur][rng.next_index(adj[cur].len())];
+                walked += l;
+                cur = next;
+                path.push(cur);
+            }
+            path
+        })
+        .collect()
 }
 
 /// Every agent with an edge walks to random neighbours (backtracking allowed)

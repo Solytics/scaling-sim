@@ -1,4 +1,4 @@
-use scaling_sim::city::{CityStats, settle, simulate, spanning_tree};
+use scaling_sim::city::{CityStats, interactions, layout, settle, simulate, spanning_tree, walkers};
 use scaling_sim::rng::SplitMix64;
 
 const SIZES: [usize; 6] = [200, 400, 800, 1600, 3200, 6400];
@@ -125,4 +125,29 @@ fn same_seed_same_city() {
         simulate(300, 0.8, 10.0, 1).interactions,
         simulate(300, 0.8, 10.0, 2).interactions
     );
+}
+
+#[test]
+fn layout_has_n_minus_one_edges() {
+    let l = layout(500, 0.8, 3);
+    assert_eq!(l.points.len(), 500);
+    assert_eq!(l.edges.len(), 499);
+}
+
+#[test]
+fn layout_radius_matches_area() {
+    let l = layout(500, 0.8, 3);
+    assert!((std::f64::consts::PI * l.radius * l.radius - 500f64.powf(0.8)).abs() < 1e-9);
+}
+
+#[test]
+fn walk_counts_equal_interactions() {
+    let (n, alpha, budget, seed) = (300, 0.8, 10.0, 5);
+    let l = layout(n, alpha, seed);
+    let paths = walkers(&l, budget, seed);
+    let steps: usize = paths.iter().map(|p| p.len() - 1).sum();
+    // Same adjacency, same generator state: a fresh generator from the walk seed.
+    let (_, adj) = spanning_tree(&l.points);
+    let mut rng = SplitMix64::new(seed);
+    assert_eq!(steps as u64, interactions(&adj, budget, &mut rng));
 }

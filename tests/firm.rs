@@ -1,4 +1,4 @@
-use scaling_sim::firm::{FirmLife, FirmParams, simulate};
+use scaling_sim::firm::{Cohort, FirmLife, FirmParams, simulate};
 use scaling_sim::rng::SplitMix64;
 
 fn base() -> FirmParams {
@@ -76,4 +76,65 @@ fn floor_above_start_panics() {
 #[should_panic(expected = "n must be > 0, got 0")]
 fn zero_firms_panics() {
     simulate(&base(), 0, 1);
+}
+
+#[test]
+fn cohort_matches_floor_rule() {
+    let p = base();
+    let mut c = Cohort::new(p.clone(), 300, 1);
+    for _ in 0..20 {
+        c.step(50);
+        for (i, m) in c.masses().iter().enumerate() {
+            assert!(*m > 0.0, "firm {i} has mass {m}");
+        }
+        let alive_ok = c.masses().iter().filter(|&&m| m >= p.floor).count();
+        assert!(alive_ok >= c.alive(), "an alive firm sits below the floor");
+    }
+}
+
+#[test]
+fn cohort_all_dead_is_done() {
+    let p = FirmParams { sigma: 0.3, floor: 0.45, m0: 0.5, ..base() };
+    let mut c = Cohort::new(p, 200, 1);
+    c.step(10_000);
+    assert_eq!(c.alive(), 0);
+    assert!(c.done());
+    assert_eq!(c.deaths().len(), 200);
+}
+
+#[test]
+fn cohort_noise_free_reaches_plateau() {
+    let p = FirmParams { sigma: 0.0, t_max: 300.0, ..base() };
+    let mut c = Cohort::new(p, 10, 1);
+    c.step(1_000_000);
+    assert!(c.done());
+    assert!(c.masses().iter().all(|m| (m - 1.0).abs() < 0.01), "{:?}", c.masses());
+}
+
+#[test]
+fn cohort_same_seed_same_state() {
+    let run = || {
+        let mut c = Cohort::new(base(), 100, 7);
+        c.step(500);
+        (c.masses().to_vec(), c.deaths().to_vec(), c.t())
+    };
+    assert_eq!(run(), run());
+}
+
+#[test]
+#[should_panic(expected = "b must be <= 1")]
+fn cohort_superlinear_panics() {
+    Cohort::new(FirmParams { b: 1.25, ..base() }, 10, 1);
+}
+
+#[test]
+#[should_panic(expected = "floor must be below m0")]
+fn cohort_floor_above_start_panics() {
+    Cohort::new(FirmParams { floor: 0.6, ..base() }, 10, 1);
+}
+
+#[test]
+#[should_panic(expected = "n must be > 0")]
+fn cohort_zero_firms_panics() {
+    Cohort::new(base(), 0, 1);
 }
