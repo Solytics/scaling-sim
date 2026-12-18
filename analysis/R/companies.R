@@ -194,7 +194,10 @@ covers <- \(x, k) x$lo <= k & k <= x$hi
 verdict <- \(x) if (covers(x, 1)) tr("enthält 1", "contains 1") else
   if (x$hi < 1) tr("unter 1", "below 1") else tr("über 1", "above 1")
 
+# The reverse fit (log revenue on log y) implies the exponent slope / R²: "below 1" depends on direction.
+reverse <- \(v) ft(v, sec_years)$slope / ft(v, sec_years)$r2
 stopifnot(
+  all(reverse("assets") > 1),                       # reversed, assets lie above 1 in both years
   all(ft("assets", sec_years)$hi < 1),              # assets grow more slowly than revenue, both years
   all(ft("equity", sec_years)$hi < 1),              # so does equity
   any(covers(ft("op_income", sec_years), 1)),      # operating income: linear in at least one year

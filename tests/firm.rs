@@ -36,7 +36,7 @@ fn noise_free_firm_reaches_plateau() {
 }
 
 #[test]
-fn sublinear_firms_die_at_constant_rate() {
+fn sublinear_firms_keep_dying() {
     let lives = simulate(&base(), 4000, 1);
     let (late, early) = (hazard(&lives, 75.0, 150.0), hazard(&lives, 10.0, 25.0));
     println!("sublinear hazard late {late}, early {early}, ratio {}", late / early);

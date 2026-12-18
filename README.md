@@ -68,9 +68,9 @@ make data     # download analysis/sources.tsv to data/raw/ and check each sha256
 make report   # German and English reports → analysis/*.html, analysis/en/*.html (host: R, Quarto)
 ```
 
-CLI: `docker compose run --rm rust cargo run --release -- growth|cycles|wbe|city --help`.
+CLI: `docker compose run --rm rust cargo run --release -- growth|cycles|wbe|city|firms --help`.
 
-`make data` fails on any hash mismatch. `analysis/R/growth.R` repeats the `make sim` parameters a, c and m0 for the growth runs; change both together. `analysis/R/companies.R` does the same for the firm parameters and checks them against the CSVs.
+`make data` fails on any hash mismatch. `analysis/R/growth.R` repeats the `make sim` parameters a, c and m0 for the growth runs; change both together. `analysis/R/companies.R` does the same for the firm parameters; it checks only b and σ against the CSVs, because a and c are not in the CSVs and are not checked.
 
 The SEC rows need a contact in `~/.secrets/sec.env` as `SEC_USER_AGENT`: sec.gov answers 403 to anonymous clients. Without it `make data` stops with "SEC contact missing: see CLAUDE.md".
 
@@ -90,7 +90,7 @@ Full list with URLs, licences, download dates and hashes: `analysis/sources.tsv`
 | `vgrdl` | GDP of the 400 German districts (Kreise), Statistikportal VGRdL | VGRdL-attribution |
 | `us_gdp` | GDP and population of US metros 2013 (Leitão et al. 2016, edugalt/scaling) | GPL-3.0 |
 | `us_roads` | road miles of US metros (Leitão et al. 2016, edugalt/scaling) | GPL-3.0 |
-| `sec_fsds_<year>q<n>` (56 rows, 2012q1–2025q4) | SEC Financial Statement Data Sets, one zip per quarter; about 5.5 GB in `data/raw/`. The report reduces them once to `data/derived/sec.rds`, keyed on the 56 hashes | public-domain-US-gov |
+| `sec_<year>q<n>` (56 rows, files `sec_fsds_<year>q<n>.zip`, 2012q1–2025q4) | SEC Financial Statement Data Sets, one zip per quarter; about 5.5 GB in `data/raw/`. The report reduces them once to `data/derived/sec.rds`, keyed on the 56 hashes | public-domain-US-gov |
 | `shalizi_pop`, `shalizi_gdp` | US metro population and real GDP 2006 (Shalizi 2011) | public-domain-BEA |
 
 Waiting for Dryad API access: Sieg et al. 2009 (BMR of 695 mammals) and Naya et al. 2018 (458 species). Their bibliography entries exist; their `sources.tsv` rows are still missing. Dryad downloads need an API account: create it via ORCID on datadryad.org (My account, API account) and store `DRYAD_CLIENT_ID` and `DRYAD_CLIENT_SECRET` in `~/.secrets/dryad.env`. Tokens last 10 hours. `make data` fetches a token only if the TSV has a `datadryad.org` row.

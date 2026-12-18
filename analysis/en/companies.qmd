@@ -57,9 +57,9 @@ age, and that half of all firms are gone after about `r daepp_half_life` years.
 `r y0` to `r L`, firms that enter stop filing at **`r pct(h_old$h, 0.1)`** a year from their
 fourth annual report on. Between ages `r min_age` and `r max(age_hazard$age)` that rate shows no
 trend; older ages lie outside the data. The half-life is **`r est(half_life, 1)` years**, shorter
-than Daepp's. Large firms hold
-fewer assets per dollar of revenue than small ones: assets grow with revenue at an exponent of
-**`r est(ft("assets", sec_years[2]))`** in `r sec_years[2]`.
+than Daepp's. Measured against revenue, as the mean of assets at a given revenue, assets grow
+with an exponent of **`r est(ft("assets", sec_years[2]))`** in `r sec_years[2]`; fitted the other
+way round, the exponent lies above 1 (see [Limits](#limits)).
 
 **What you will see.** First a model in which firms grow and die, and what it builds in. Then
 the data, then how assets, income, costs and equity grow with revenue, then how long firms keep
@@ -229,7 +229,8 @@ that filed no further 10-K, with its 95 % CI. Right: the same for the
   `r num(h_old$at_risk)` firm-years.
 - **Age:** a logistic regression of stopping on age, from age `r min_age` on, gives a slope of
   `r est(age_fit, 3)` per year. The interval contains 0: between ages `r min_age` and
-  `r max(age_hazard$age)` the hazard shows no trend.
+  `r max(age_hazard$age)` the hazard shows no trend. For entrants, age and calendar year move
+  together, so an age trend could not be told apart from a calendar trend.
 - **Half-life:** $\ln 2 / {-\ln(1-h)}$ = `r est(half_life, 1)` years. That is shorter than the
   `r daepp_half_life` years of @daepp2015. Their Compustat data reach back to 1950 and cover
   publicly traded firms; ours cover all firms filing 10-Ks with the SEC, shell companies
@@ -271,6 +272,11 @@ risk from a slow escape as with $b = 1$.
 - **Right censoring.** `r pct(mean(!lives$dead))` of all `r num(nrow(lives))` firms still file
   in `r L`. Kaplan–Meier and the hazard per year count
   them as alive up to then, without guessing their end.
+- **Direction of the fit.** The exponents give the mean of $y$ at a given revenue. Fitted the
+  other way round, revenue on assets, the implied exponent ($\beta / R^2$) is
+  `r fmt(reverse("assets")[1])` (`r sec_years[1]`) and
+  `r fmt(reverse("assets")[2])` (`r sec_years[2]`) for assets, `r fmt(reverse("equity")[1])` and `r fmt(reverse("equity")[2])`
+  for equity. Whether an exponent lies below 1 depends on the direction of the fit.
 - **Survivors in the fits.** The log fits drop firms with losses, and income exponents describe
   profitable firms only.
 
@@ -285,7 +291,6 @@ risk from a slow escape as with $b = 1$.
   `r est(ft("assets", sec_years[2]))` (`r sec_years[2]`), equity with
   `r est(ft("equity", sec_years[2]))` (`r sec_years[2]`), operating income with
   `r est(ft("op_income", sec_years[2]))` (`r sec_years[2]`).
-- Assets and equity grow more slowly than revenue: firms show economies of scale in capital.
 - These data hold no machine-readable employee counts. Death in them means "stopped filing", whatever the
   reason.
 

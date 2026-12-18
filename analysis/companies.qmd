@@ -59,9 +59,9 @@ neu hinzugekommene Firmen ab ihrem vierten Jahresbericht jedes Jahr zu
 **`r pct(h_old$h, 0.1)`** auf, Jahresberichte einzureichen. Zwischen Alter `r min_age` und
 `r max(age_hazard$age)` zeigt diese Rate keinen Trend; höhere Alter liegen außerhalb der Daten.
 Die Halbwertszeit beträgt **`r est(half_life, 1)` Jahre**, kürzer
-als bei Daepp. Große Firmen halten weniger Vermögen je Dollar Umsatz als kleine: Die
-Bilanzsumme wächst mit dem Umsatz mit dem Exponenten **`r est(ft("assets", sec_years[2]))`** im
-Jahr `r sec_years[2]`.
+als bei Daepp. Gemessen am Umsatz, als mittlere Bilanzsumme bei gegebenem Umsatz, wächst die
+Bilanzsumme mit dem Exponenten **`r est(ft("assets", sec_years[2]))`** im Jahr `r sec_years[2]`;
+in umgekehrter Richtung angepasst liegt der Exponent über 1 (siehe [Grenzen](#limits)).
 
 **Was Sie sehen werden.** Zuerst ein Modell, in dem Firmen wachsen und sterben, und was es
 eingebaut hat. Dann die Daten, dann wie Bilanzsumme, Gewinn, Kosten und Eigenkapital mit dem
@@ -236,7 +236,8 @@ die `r num(nrow(incumbents))` Firmen, die schon `r y0` meldeten, nach Kalenderja
   aus `r num(h_old$at_risk)` Firmenjahren.
 - **Alter:** Eine logistische Regression des Aufhörens auf das Alter, ab Alter `r min_age`,
   ergibt eine Steigung von `r est(age_fit, 3)` je Jahr. Das Intervall enthält 0: Zwischen Alter `r min_age`
-  und `r max(age_hazard$age)` zeigt die Rate keinen Trend.
+  und `r max(age_hazard$age)` zeigt die Rate keinen Trend. Bei neuen Firmen laufen Alter und
+  Kalenderjahr gemeinsam, ein Alterstrend ließe sich also nicht von einem Kalendertrend trennen.
 - **Halbwertszeit:** $\ln 2 / {-\ln(1-h)}$ = `r est(half_life, 1)` Jahre. Das ist kürzer als die
   `r daepp_half_life` Jahre bei @daepp2015. Ihre Compustat-Daten reichen bis 1950 zurück und
   erfassen börsengehandelte Firmen; unsere erfassen alle Firmen, die bei der SEC 10-Ks
@@ -279,6 +280,12 @@ bleibendem Risiko von einem langsamen Entkommen wie bei $b = 1$ zu unterscheiden
 - **Rechtszensierung.** `r pct(mean(!lives$dead))` aller `r num(nrow(lives))` Firmen melden
   `r L` noch. Kaplan–Meier und die Rate je Jahr zählen sie bis dahin als lebend, ohne ihr Ende
   zu raten.
+- **Richtung der Anpassung.** Die Exponenten geben den Mittelwert von $y$ bei gegebenem Umsatz.
+  In umgekehrter Richtung angepasst, Umsatz auf Bilanzsumme, ist der implizierte Exponent
+  ($\beta / R^2$) `r fmt(reverse("assets")[1])` (`r sec_years[1]`) und
+  `r fmt(reverse("assets")[2])` (`r sec_years[2]`) für die Bilanzsumme,
+  `r fmt(reverse("equity")[1])` und `r fmt(reverse("equity")[2])` für das Eigenkapital. Ob ein
+  Exponent unter 1 liegt, hängt von der Richtung der Anpassung ab.
 - **Überlebende in den Anpassungen.** Die log-Anpassungen lassen Firmen mit Verlust weg; die
   Exponenten für Gewinne beschreiben nur profitable Firmen.
 
@@ -295,8 +302,6 @@ bleibendem Risiko von einem langsamen Entkommen wie bei $b = 1$ zu unterscheiden
   `r sec_years[1]` und `r est(ft("assets", sec_years[2]))` im Jahr `r sec_years[2]`, das
   Eigenkapital mit `r est(ft("equity", sec_years[2]))` im Jahr `r sec_years[2]`, das Betriebsergebnis mit
   `r est(ft("op_income", sec_years[2]))` im Jahr `r sec_years[2]`.
-- Bilanzsumme und Eigenkapital wachsen langsamer als der Umsatz: Firmen zeigen Größenvorteile
-  beim Kapital.
 - Diese Daten enthalten keine maschinenlesbaren Beschäftigtenzahlen. Tod heißt in ihnen „hört auf zu melden“,
   aus welchem Grund auch immer.
 
