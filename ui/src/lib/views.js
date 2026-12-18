@@ -71,3 +71,13 @@ export function clampSlider(s, v) {
  * enough to reach the plateau; from b = 1 on the curve ends at its mass cap long before.
  */
 export const growthSpan = (b, c = 0.1) => (b < 1 ? 6 / (c * (1 - b)) : 1000)
+
+/**
+ * Ticks for a log axis from `lo` to at least `hi`: powers of ten, the top rounded up so the
+ * largest value sits below a labelled tick; at most six ticks (every k-th decade if needed).
+ */
+export function decades(lo, hi) {
+  const top = Math.max(1, Math.ceil(Math.log10(hi / lo) - 1e-9))
+  const step = Math.ceil(top / 5)
+  return Array.from({ length: Math.ceil(top / step) + 1 }, (_, i) => lo * 10 ** (i * step))
+}

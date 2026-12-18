@@ -1,6 +1,6 @@
 // Pure helpers of the model views: scales, the tree's level layout, slider clamping.
 import { expect, test } from 'vitest'
-import { MAX_SEGMENTS, clampSlider, growthSpan, linear, logScale, treeLayout } from './views.js'
+import { MAX_SEGMENTS, clampSlider, decades, growthSpan, linear, logScale, treeLayout } from './views.js'
 
 test('tree_layout_counts', () => {
   for (const [n, levels] of [[2, 8], [3, 4], [4, 5]]) {
@@ -66,4 +66,15 @@ test('growth span: long enough to reach the plateau below b = 1, open above', ()
   expect(growthSpan(0.5)).toBeLessThan(growthSpan(0.75))
   expect(growthSpan(1)).toBeGreaterThan(100)
   expect(Number.isFinite(growthSpan(1.25))).toBe(true)
+})
+
+test('log axis decades: the top tick reaches the curve\'s maximum, at most six ticks', () => {
+  expect(decades(1, 9500)).toEqual([1, 10, 100, 1000, 10000])
+  expect(decades(1, 1e4)).toEqual([1, 10, 100, 1000, 10000])
+  expect(decades(1, 10)).toEqual([1, 10])
+  for (const hi of [9500, 1.2e4, 3e7, 1e12, 2e12]) {
+    const t = decades(1, hi)
+    expect(t.at(-1), String(hi)).toBeGreaterThanOrEqual(hi)
+    expect(t.length, String(hi)).toBeLessThanOrEqual(6)
+  }
 })

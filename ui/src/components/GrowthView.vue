@@ -5,7 +5,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as Plot from '@observablehq/plot'
 import { cycles, grow } from '../wasm/webcore.js'
-import { growthSpan, palette, reducedMotion } from '../lib/views.js'
+import { decades, growthSpan, palette, reducedMotion } from '../lib/views.js'
 import { useRun } from '../composables/useRun.js'
 
 const props = defineProps({ params: Object, ui: Object, running: Boolean, run: Number, still: Boolean })
@@ -30,12 +30,6 @@ let mMax = FACTOR
 let progress = 0
 
 const done = () => progress >= 1
-/** At most five powers of ten from M0 to `hi`: a log axis without a dense grid. */
-function decades(hi) {
-  const top = Math.floor(Math.log10(hi / M0))
-  const step = Math.max(1, Math.ceil(top / 5))
-  return Array.from({ length: Math.floor(top / step) + 1 }, (_, i) => M0 * 10 ** (i * step))
-}
 const report = () => emit('state', { facts: cyc ? props.ui.cyclesFacts : '', done: done() })
 
 function render() {
@@ -44,6 +38,7 @@ function render() {
   const t = progress * tEnd
   const shown = pts.filter((p) => p[0] <= t)
   const head = shown.at(-1)
+  const ticks = decades(M0, mMax)
   const style = { fontSize: '12px', fontFamily: 'inherit', background: 'transparent' }
   const width = el.value.clientWidth
   const height = curveEl.value.clientHeight
@@ -56,7 +51,7 @@ function render() {
       marginRight: 20,
       style,
       x: { domain: [0, tEnd], label: props.ui.time, labelAnchor: 'right', labelArrow: 'none', tickFormat: num, ticks: 5 },
-      y: { type: 'log', domain: [M0, mMax], label: props.ui.mass, labelArrow: 'none', grid: true, tickFormat: num, ticks: decades(mMax) },
+      y: { type: 'log', domain: [M0, ticks.at(-1)], label: props.ui.mass, labelArrow: 'none', grid: true, tickFormat: num, ticks },
       marks: [
         Plot.line(shown, { x: (d) => d[0], y: (d) => d[1], stroke: color.node, strokeWidth: 2.5 }),
         Plot.dot(head ? [head] : [], { x: (d) => d[0], y: (d) => d[1], r: 4, fill: color.accent }),
