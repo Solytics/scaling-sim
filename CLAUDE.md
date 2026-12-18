@@ -20,11 +20,13 @@ Geoffrey West's scaling theory (organisms, cities, companies) as simulation plus
 - Dryad downloads need an API account. Jens creates it via ORCID on datadryad.org (My account, API account). Credentials go in `~/.secrets/dryad.env` as `DRYAD_CLIENT_ID` and `DRYAD_CLIENT_SECRET`; tokens last 10 h. Sieg 2009 and Naya 2018 wait for it: their bib entries exist, their `sources.tsv` rows do not. `make data` needs the TSV row to fetch a token.
 - `make data` fails on a hash mismatch, on purpose. AnAge serves only its latest release, so a mismatch may mean a new release: inspect it, then update `sha256` and `downloaded` together.
 - CRAN moves old tarballs to `src/contrib/Archive/asbio/`. A 404 on `asbio` means that.
-- `analysis/R/growth.R` repeats the `make sim` parameters a, c and m0. Change both together, or the report describes other runs than the CSVs hold.
+- `analysis/R/growth.R` and `analysis/R/companies.R` repeat the `make sim` parameters (growth: a, c, m0; firms: a, b, c, sigma). Change both together, or the report describes other runs than the CSVs hold. `companies.R` checks its copy against the CSVs.
 - Report code lives in `analysis/R/<report>.R`, read with `knitr::read_chunk`; the `.qmd` files hold prose and empty labelled chunks only. Change German and English together; `tests/reports.rs` checks anchors and chunks.
 - Every number in the prose comes from inline R. Typed qualitative claims sit behind `stopifnot`, so a data change fails the render instead of printing a false sentence.
 - Add a reference only after resolving its DOI at doi.org (Crossref or DataCite). A dataset without a DOI gets `@misc` with `url` and `urldate`. `tests/sources.rs` checks only that each entry has a `doi` or `url`, not that it is real. Why: unverified citations slip into reports.
 - Reports load MathJax from `/mathjax`, which plan 4's web build provides (no CDN). Opened outside the site they show TeX source until then.
 - OECD FUA ids differ between datasets: DBnomics `OECD/DSD_FUA_DEMO@DF_AGE_SEX` (demography, not fetched) numbers US FUAs `USA001F`; economy, patents and land data use `USA01F`. A naive join gave β = 0.21. Join only within the fetched datasets. Population comes from GDP ÷ GDP per head. `cities.R` guards that one id names one city in every file.
 - A DBnomics page holds at most 1000 series, hence the two area files (`oecd_area1`, `oecd_area2`).
-- Not built yet: companies (plan 3), web app (plan 4).
+- SEC answers 403 without a contact User-Agent. It lives in `~/.secrets/sec.env` as `SEC_USER_AGENT`. Jens writes that file himself: hooks block agents from writing to `~/.secrets`. Never read or print it, never put a contact address in the repo. `make data` stops with "SEC contact missing" if it is absent.
+- SEC FSDS: 56 quarter zips (about 5.5 GB). `make data` skips files whose sha256 matches. Only quarter zips are pinned. `companyfacts.zip` and the EDGAR full index are regenerated, so their hashes drift. `companies.R` caches the reduced data in `data/derived/sec.rds`, keyed on the 56 hashes and `cache_version`; bump the version when `read_quarter` changes.
+- Not built yet: web app (plan 4).

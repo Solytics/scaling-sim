@@ -8,6 +8,7 @@ West explains scaling through networks: blood vessels, roads, supply lines. That
 Design: [docs/superpowers/specs/2026-12-17-scaling-design.md](docs/superpowers/specs/2026-12-17-scaling-design.md).
 Plan 1: [docs/superpowers/plans/2026-12-17-organisms-and-growth.md](docs/superpowers/plans/2026-12-17-organisms-and-growth.md).
 Plan 2: [docs/superpowers/plans/2026-12-17-cities.md](docs/superpowers/plans/2026-12-17-cities.md).
+Plan 3: [docs/superpowers/plans/2026-12-18-companies.md](docs/superpowers/plans/2026-12-18-companies.md).
 
 ## Status
 
@@ -15,7 +16,7 @@ Plan 2: [docs/superpowers/plans/2026-12-17-cities.md](docs/superpowers/plans/202
 |---|---|---|
 | 1 | Organisms and the growth equation: simulation, data, two reports | built |
 | 2 | Cities: interaction model, OECD, German and US data, one report | built |
-| 3 | Companies | not yet built |
+| 3 | Companies: firm mortality model, SEC filings, one report | built |
 | 4 | Web app: static site (wasm core, prerendered pages, GitHub Pages), as in volume 1 | not yet built |
 
 Until plan 4, there is no web app and no deployment. Findings live in the reports.
@@ -32,7 +33,7 @@ Each finding carries its source and the criticism of it.
 
 ## Architecture
 
-- **Model** (`src/`): pure Rust. `wbe` builds the West–Brown–Enquist tree from aorta to capillaries. `growth` integrates the growth equation and the cycles. `city` settles agents in space, builds the road network and counts interactions. `rng` is a small seeded SplitMix64.
+- **Model** (`src/`): pure Rust. `wbe` builds the West–Brown–Enquist tree from aorta to capillaries. `growth` integrates the growth equation and the cycles. `city` settles agents in space, builds the road network and counts interactions. `firm` lets firms grow noisily to a plateau and die below a floor. `rng` is a small seeded SplitMix64.
 - **Measuring**: headless runs (`make sim`) write CSV to `data/`. R/Quarto reports in `analysis/` do the fitting, in German (`analysis/*.qmd`) and English (`analysis/en/*.qmd`). Both run the same code from `analysis/R/`.
 - **Data**: `make data` downloads open datasets to `data/raw/` and checks every SHA-256 (`analysis/sources.tsv`).
 - **Toolchain**: Rust only in Docker (`Dockerfile`, `compose.yaml`, subnet 10.89.49.0/24). R and Quarto on the host.
@@ -42,13 +43,15 @@ Each finding carries its source and the criticism of it.
 | `src/wbe.rs` | WBE supply network: branching, Poiseuille correction, levels from aorta to capillaries |
 | `src/growth.rs` | growth equation dm/dt = a·m^b − c·m, and innovation cycles for b > 1 |
 | `src/city.rs` | interaction model: `settle` agents, `spanning_tree` of roads, `interactions`, `simulate` per city size |
+| `src/firm.rs` | firm model: noisy growth to a plateau, death below a floor; many firms per run |
 | `src/rng.rs` | SplitMix64 generator; same seed, same run |
 | `src/export.rs` | CSV writers |
-| `src/main.rs` | CLI: `growth`, `cycles`, `wbe`, `city` |
+| `src/main.rs` | CLI: `growth`, `cycles`, `wbe`, `city`, `firms` |
 | `tests/` | model, CLI, export, report and source tests (`reports.rs` checks anchors and chunks, `sources.rs` checks the TSV and that every reference has a DOI or URL) |
 | `analysis/organisms.qmd`, `analysis/en/organisms.qmd` | organisms report: WBE model against three datasets |
 | `analysis/growth.qmd`, `analysis/en/growth.qmd` | growth report: plateau, singularity, cycles |
 | `analysis/cities.qmd`, `analysis/en/cities.qmd` | cities report: interaction model against OECD, German and US data; code in `analysis/R/cities.R` |
+| `analysis/companies.qmd`, `analysis/en/companies.qmd` | companies report: simulated firm mortality against SEC filings (survival methods); code in `analysis/R/companies.R`; reduced SEC data cached in `data/derived/sec.rds` |
 | `analysis/R/` | report code, one `## ---- label` section per chunk; `common.R` holds the language helpers |
 | `analysis/references.bib` | bibliography: papers verified at doi.org (Crossref or DataCite); datasets without a DOI as `@misc` with `url` and `urldate` |
 | `analysis/sources.tsv` | datasets: id, file, url, licence, bib key, download date, sha256 |
@@ -60,14 +63,16 @@ Each finding carries its source and the criticism of it.
 ```sh
 make image    # build the Rust image once (Docker)
 make test     # Rust tests (Docker)
-make sim      # growth runs for b = 0.75, 1, 1.25, cycles, WBE for n = 2 (p = 0, 4, 8) and n = 3, city runs for α = 0.667 and α = 1 (30 cities, n = 100 to 10000, seed 1) → data/growth/, data/organisms/, data/cities/ (Docker)
-make data     # download analysis/sources.tsv to data/raw/ and check each sha256 (host: curl, sha256sum)
+make sim      # growth runs for b = 0.75, 1, 1.25, cycles, WBE for n = 2 (p = 0, 4, 8) and n = 3, city runs for α = 0.667 and α = 1 (30 cities, n = 100 to 10000, seed 1), firm runs for b = 0.75 (σ = 0.12, 0.16) and b = 1 (σ = 0.25; 20000 firms, seed 1) → data/growth/, data/organisms/, data/cities/, data/firms/ (Docker)
+make data     # download analysis/sources.tsv to data/raw/ and check each sha256; skips files whose hash already matches (host: curl, sha256sum)
 make report   # German and English reports → analysis/*.html, analysis/en/*.html (host: R, Quarto)
 ```
 
 CLI: `docker compose run --rm rust cargo run --release -- growth|cycles|wbe|city --help`.
 
-`make data` fails on any hash mismatch. `analysis/R/growth.R` repeats the `make sim` parameters a, c and m0 for the growth runs; change both together.
+`make data` fails on any hash mismatch. `analysis/R/growth.R` repeats the `make sim` parameters a, c and m0 for the growth runs; change both together. `analysis/R/companies.R` does the same for the firm parameters and checks them against the CSVs.
+
+The SEC rows need a contact in `~/.secrets/sec.env` as `SEC_USER_AGENT`: sec.gov answers 403 to anonymous clients. Without it `make data` stops with "SEC contact missing: see CLAUDE.md".
 
 ## Data sources
 
@@ -85,11 +90,12 @@ Full list with URLs, licences, download dates and hashes: `analysis/sources.tsv`
 | `vgrdl` | GDP of the 400 German districts (Kreise), Statistikportal VGRdL | VGRdL-attribution |
 | `us_gdp` | GDP and population of US metros 2013 (Leitão et al. 2016, edugalt/scaling) | GPL-3.0 |
 | `us_roads` | road miles of US metros (Leitão et al. 2016, edugalt/scaling) | GPL-3.0 |
+| `sec_fsds_<year>q<n>` (56 rows, 2012q1–2025q4) | SEC Financial Statement Data Sets, one zip per quarter; about 5.5 GB in `data/raw/`. The report reduces them once to `data/derived/sec.rds`, keyed on the 56 hashes | public-domain-US-gov |
 | `shalizi_pop`, `shalizi_gdp` | US metro population and real GDP 2006 (Shalizi 2011) | public-domain-BEA |
 
 Waiting for Dryad API access: Sieg et al. 2009 (BMR of 695 mammals) and Naya et al. 2018 (458 species). Their bibliography entries exist; their `sources.tsv` rows are still missing. Dryad downloads need an API account: create it via ORCID on datadryad.org (My account, API account) and store `DRYAD_CLIENT_ID` and `DRYAD_CLIENT_SECRET` in `~/.secrets/dryad.env`. Tokens last 10 hours. `make data` fetches a token only if the TSV has a `datadryad.org` row.
 
-Planned for later plans: SEC EDGAR companyfacts. Only open data; no Compustat or CRSP.
+Rejected: `companyfacts.zip` and the EDGAR full index. SEC regenerates them, so their hashes drift; only the quarter zips are pinned. Only open data; no Compustat or CRSP.
 
 ## Findings: cities (plan 2)
 
