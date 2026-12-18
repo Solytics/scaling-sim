@@ -5,3 +5,6 @@
 /analysis/*_files
 /analysis/en/*.html
 /analysis/en/*_files
+/web/*
+!/web/.gitkeep
+/ui/src/wasm

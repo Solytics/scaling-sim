@@ -2,7 +2,23 @@
 name: scaling-sim
 
 services:
-  # Rust toolchain; the host has none. `make test`
+  # Web app: serves web/ (index.html + wasm from `make web`). Local: http://127.0.0.1:8789
+  web:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    mem_limit: 128m
+    ports: ["127.0.0.1:8789:80"]
+    volumes: ["./web:/usr/share/nginx/html:ro"] # rebuild with `make web`, then reload the page
+
+  # Free Cloudflare quick tunnel for the phone. Address: `make url`. Changes on every restart.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    mem_limit: 128m
+    command: tunnel --no-autoupdate --url http://web:80
+    depends_on: [web]
+
+  # Rust toolchain; the host has none. `make test`, `make sim`, `make wasm`
   rust:
     build: .
     profiles: [dev]

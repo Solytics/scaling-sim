@@ -2,13 +2,13 @@
 SHELL := /bin/bash
 RUN := docker compose run --rm rust
 
-.PHONY: image test sim data report
+.PHONY: image test sim data report wasm up url down
 
 image:
 	docker compose --profile dev build
 
 test:
-	$(RUN) cargo test --release
+	$(RUN) sh -c 'cargo test --release && cd webcore && cargo test --release'
 
 # Headless runs; findings come from these CSVs, analysed in R. Old CSVs go first: R globs both dirs.
 sim:
@@ -68,3 +68,18 @@ REPORTS := growth organisms cities companies
 report:
 	for r in $(REPORTS); do \
 	  quarto render analysis/$$r.qmd && quarto render analysis/en/$$r.qmd || exit 1; done
+
+# Web app stage 1: Rust core as wasm (webcore/) into ui/src/wasm/.
+wasm:
+	$(RUN) sh -c 'cd webcore && cargo build --release --target wasm32-unknown-unknown \
+	  && wasm-bindgen --target web --no-typescript --out-dir ../ui/src/wasm /target/wasm32-unknown-unknown/release/webcore.wasm \
+	  && wasm-opt -Oz --strip-debug --strip-producers -o ../ui/src/wasm/webcore_bg.wasm ../ui/src/wasm/webcore_bg.wasm'
+
+up:
+	docker compose up -d
+
+url:
+	@docker compose logs tunnel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1
+
+down:
+	docker compose down
