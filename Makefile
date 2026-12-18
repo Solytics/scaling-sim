@@ -76,6 +76,7 @@ wasm:
 	  && wasm-opt -Oz --strip-debug --strip-producers -o ../ui/src/wasm/webcore_bg.wasm ../ui/src/wasm/webcore_bg.wasm'
 
 up:
+	@test "$$(git rev-parse --show-toplevel)" = "$$HOME/repos/scaling-sim" || { echo "up: run from ~/repos/scaling-sim" >&2; exit 1; }
 	docker compose up -d
 
 url:
