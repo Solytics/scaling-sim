@@ -1,10 +1,11 @@
 <script setup>
 // Tour (six chapters) or Explore (one model per page). The URL path names language and state
 // (/en/tour/4/, /de/explore/city/); the model view sits left, the text card right.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
-import { LANGS, MODEL_IDS, loadTexts } from './content.js'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
+import { LANGS, MODEL_IDS, VIEW_MODEL, loadTexts } from './content.js'
 import { parseUrl, toPath } from './lib/route.js'
 import { pageTitle } from './lib/site.js'
+import { clampSlider } from './lib/views.js'
 import { usePersisted } from './composables/usePersisted.js'
 import AppHeader from './components/AppHeader.vue'
 import ModelView from './components/ModelView.vue'
@@ -54,8 +55,16 @@ watch(route, (r) => {
 
 const tour = computed(() => route.value.mode === 'tour')
 const chapter = computed(() => (tour.value ? texts.value.story[route.value.chapter - 1] : null))
-const view = computed(() => (tour.value ? chapter.value.view : route.value.model))
-const params = computed(() => (tour.value ? chapter.value.params : {}))
+const MODEL_VIEW = Object.fromEntries(Object.entries(VIEW_MODEL).map(([v, m]) => [m, v]))
+const view = computed(() => (tour.value ? chapter.value.view : MODEL_VIEW[route.value.model]))
+// explore: each model's slider values, from the explore.toml defaults; kept while switching models
+const DEFAULTS = Object.fromEntries(MODEL_IDS.map((m) => [m, Object.fromEntries(TEXTS.en.explore[m].slider.map((s) => [s.key, s.value]))]))
+const sliders = reactive(structuredClone(DEFAULTS))
+const params = computed(() => (tour.value ? chapter.value.params : sliders[route.value.model]))
+function setSlider(key, v) {
+  const m = route.value.model
+  sliders[m][key] = clampSlider(texts.value.explore[m].slider.find((s) => s.key === key), v)
+}
 
 const switchMode = (m) => m !== route.value.mode && go(last[m])
 const toChapter = (c) => go({ mode: 'tour', chapter: Math.min(Math.max(c, 1), TOTAL) })
@@ -109,7 +118,7 @@ watchEffect(() => {
     <main ref="scroller" class="scroll-quiet relative min-h-0 flex-1 overflow-y-auto overflow-x-clip wide:flex wide:overflow-hidden">
       <section class="sticky top-0 z-10 flex h-[42svh] flex-col border-b border-hair bg-paper md:h-[45svh] wide:static wide:h-auto wide:min-w-0 wide:flex-1 wide:border-b-0">
         <div class="min-h-0 flex-1">
-          <ModelView :view="view" :params="params" />
+          <ModelView :view="view" :params="params" :ui="ui" :lang="lang" :defaults="DEFAULTS" />
         </div>
       </section>
 
@@ -132,7 +141,9 @@ watchEffect(() => {
               :lang="lang"
               :explore="texts.explore"
               :model="route.model"
+              :values="sliders[route.model]"
               @model="(m) => go({ mode: 'explore', model: m })"
+              @set="setSlider"
               @tour="switchMode('tour')"
             />
           </article>
