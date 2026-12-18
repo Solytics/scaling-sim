@@ -139,10 +139,12 @@ fy_data <- inner_join(filings, values, by = "adsh") |>
   mutate(revenue = pmax(rev1, rev2, rev3, na.rm = TRUE)) |>
   filter(revenue > 1e6)
 stopifnot(!anyDuplicated(select(fy_data, cik, fy)))
-# The two years: earliest and latest fiscal year with at least 3000 firms above $1 M revenue.
+# The two years: earliest and latest fiscal year from the first data year y0 on with at least 3000
+# firms above $1 M revenue. Fiscal years before y0 hold only the reports filed late, from y0 on.
+y0 <- min(year(ymd(sec$sub$filed)))
 min_firms <- 3000
 fy_counts <- count(fy_data, fy)
-sec_years <- range(fy_counts$fy[fy_counts$n >= min_firms])
+sec_years <- range(fy_counts$fy[fy_counts$n >= min_firms & fy_counts$fy >= y0])
 fy_data <- filter(fy_data, fy %in% sec_years)
 
 y_vars <- c("assets", "net_income", "op_income", "costs", "equity")
@@ -188,18 +190,14 @@ sfmt <- \(x, d) sub("^-", "−", fmt(x, d))  # typographic minus
 est <- \(x, d = 2) paste0(sfmt(x$slope, d), " (", tr("95-%-KI ", "95 % CI "),
                           sfmt(x$lo, d), " ", tr("bis", "to"), " ", sfmt(x$hi, d), ")")
 covers <- \(x, k) x$lo <= k & k <= x$hi
-# The model's value 3/4 and the linear value 1: which of them the CI contains.
-verdict <- \(x) switch(paste(covers(x, 3 / 4), covers(x, 1)),
-  "TRUE TRUE" = tr("enthält 3/4 und 1", "contains 3/4 and 1"),
-  "TRUE FALSE" = tr("enthält 3/4, nicht 1", "contains 3/4, not 1"),
-  "FALSE TRUE" = tr("enthält 1, nicht 3/4", "contains 1, not 3/4"),
-  tr("enthält weder 3/4 noch 1", "contains neither 3/4 nor 1"))
+# Where the CI lies against 1. The firm model predicts no revenue exponents, so 1 is the only yardstick.
+verdict <- \(x) if (covers(x, 1)) tr("enthält 1", "contains 1") else
+  if (x$hi < 1) tr("unter 1", "below 1") else tr("über 1", "above 1")
 
 stopifnot(
   all(ft("assets", sec_years)$hi < 1),              # assets grow more slowly than revenue, both years
   all(ft("equity", sec_years)$hi < 1),              # so does equity
   any(covers(ft("op_income", sec_years), 1)),      # operating income: linear in at least one year
-  !any(covers(fits, 3 / 4)),                        # no interval holds the model's 3/4
   max(abs(fits$fe_slope - fits$slope)) < 0.05,      # SIC divisions move no exponent much
   sec$employees / nrow(sec$sub) < 0.01              # employee counts: almost never tagged
 )
@@ -210,23 +208,32 @@ stopifnot(
 filed_10k <- sec$sub |>
   transmute(cik, date = ymd(filed), year = year(date), quarter = quarter(date))
 L <- filed_10k |> distinct(year, quarter) |> count(year) |> filter(n == 4) |> pull(year) |> max()
-y0 <- min(filed_10k$year)
 lives <- filed_10k |>
   filter(year <= L) |>
   summarise(first = min(year), last = max(year), years = n_distinct(year), .by = cik) |>
   mutate(dead = last < L)
+# SIC of a firm's first 10-K; 6770 = blank checks (shell companies, SPACs).
+first_sic <- sec$sub |> arrange(filed) |> distinct(cik, .keep_all = TRUE) |> select(cik, sic)
 # Cohorts entering after the first data year have a known birth; the last year adds no risk-year.
-cohorts <- filter(lives, first > y0, first < L)
+cohorts <- filter(lives, first > y0, first < L) |>
+  left_join(first_sic, by = "cik") |>
+  mutate(shell = sic %in% "6770")
 # One row per firm and year of age at risk: dead firms up to their death age, censored ones up to L − 1.
 person_years <- cohorts |>
   mutate(top = if_else(dead, last - first, L - 1 - first)) |>
   uncount(top + 1, .id = "age") |>
-  mutate(age = age - 1L, died = dead & age == last - first)
+  mutate(age = age - 1L, died = dead & age == last - first, year = first + age)
 binom_ci <- \(k, n, i) map2_dbl(k, n, \(k, n) binom.test(k, n)$conf.int[[i]])
-age_hazard <- person_years |>
+hazard_by_age <- \(py) py |>
   summarise(at_risk = n(), deaths = sum(died), .by = age) |>
   arrange(age) |>
   mutate(hazard = deaths / at_risk, lo = binom_ci(deaths, at_risk, 1), hi = binom_ci(deaths, at_risk, 2))
+age_hazard <- hazard_by_age(person_years)
+age_hazard_no_shell <- hazard_by_age(filter(person_years, !shell))
+shell_share <- mean(cohorts$shell)
+young <- 0:2  # ages whose hazard the prose quotes with and without shells
+young_h <- \(h) h$hazard[match(young, h$age)]
+and_list <- \(x) paste(paste(head(x, -1), collapse = ", "), tr("und", "and"), tail(x, 1))
 # Kaplan–Meier: death in the year after the last filing; censored firms are known alive up to L − first.
 km <- survfit(Surv(if_else(dead, last - first + 1, L - first), dead) ~ 1, data = cohorts)
 
@@ -239,10 +246,11 @@ older <- filter(person_years, age >= min_age)
 age_glm <- glm(died ~ age, binomial, older)
 age_fit <- tibble(slope = coef(age_glm)[["age"]], lo = confint.default(age_glm)["age", 1],
                   hi = confint.default(age_glm)["age", 2])
-# Pooled hazard h from age 3 on, and the half-life ln 2 ÷ h with the CI of h turned around.
+# Pooled yearly hazard h from age 3 on; half-life = ln 2 ÷ −ln(1 − h), the CI of h transformed.
 h_old <- tibble(deaths = sum(older$died), at_risk = nrow(older), h = deaths / at_risk,
                 lo = binom_ci(deaths, at_risk, 1), hi = binom_ci(deaths, at_risk, 2))
-half_life <- tibble(slope = log(2) / h_old$h, lo = log(2) / h_old$hi, hi = log(2) / h_old$lo)
+half_life_of <- \(h) log(2) / -log(1 - h)
+half_life <- tibble(slope = half_life_of(h_old$h), lo = half_life_of(h_old$hi), hi = half_life_of(h_old$lo))
 daepp_half_life <- 10  # years, Compustat 1950–2009 (daepp2015)
 
 # Incumbents: firms already filing in the first year; their hazard per calendar year.
@@ -257,6 +265,13 @@ calendar_fit <- tibble(slope = coef(calendar_glm)[["year"]], lo = confint.defaul
                        hi = confint.default(calendar_glm)["year", 2])
 early <- filter(calendar, year <= y0 + 4)
 late <- filter(calendar, year >= L - 5)
+# Same calendar window: entrants from age 3 on against incumbents, who have filed since y0 at least.
+pooled <- \(deaths, at_risk) tibble(deaths, at_risk, h = deaths / at_risk,
+                                    lo = binom_ci(deaths, at_risk, 1), hi = binom_ci(deaths, at_risk, 2))
+window_entrants <- filter(older, year %in% late$year)
+h_entrants <- pooled(sum(window_entrants$died), nrow(window_entrants))
+h_incumbents <- pooled(sum(late$deaths), sum(late$at_risk))
+contrast <- prop.test(c(h_entrants$deaths, h_incumbents$deaths), c(h_entrants$at_risk, h_incumbents$at_risk))
 
 # The prose states these in words; a data change must fail the render, not print a false sentence.
 stopifnot(
@@ -264,7 +279,8 @@ stopifnot(
   all(age_hazard$hazard[age_hazard$age >= min_age] > min_hazard),  # every age from 3 up: far from 0
   age_fit$lo < 0, age_fit$hi > 0,                             # age slope: flat, its CI holds 0
   half_life$hi < daepp_half_life,                             # shorter than Daepp's ~10 years
-  calendar_fit$hi < 0                                         # incumbents' hazard falls over the years
+  calendar_fit$hi < 0,                                        # incumbents' hazard falls over the years
+  contrast$conf.int[[1]] > 0                                  # same years: entrants stop more often
 )
 
 ## ---- criticism
@@ -282,13 +298,11 @@ bind_rows(
   mutate(row = fct_rev(factor(y_label[var], y_label)), fy = factor(fy)) |>
   ggplot(aes(slope, row, colour = fy, shape = kind)) +
   geom_vline(xintercept = 1, colour = grey, linetype = "dotted") +
-  geom_vline(xintercept = 3 / 4, colour = orange, linetype = "dashed") +
   geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.3, orientation = "y",
                 position = position_dodge(width = 0.7)) +
   geom_point(size = 2, position = position_dodge(width = 0.7)) +
   scale_colour_manual(tr("Geschäftsjahr", "Fiscal year"), values = c(blue, "black")) +
   scale_shape_manual(NULL, values = c(16, 4)) +
-  scale_x_continuous(sec.axis = dup_axis(breaks = c(3 / 4, 1), labels = c("3/4", "1"), name = NULL)) +
   guides(colour = guide_legend(nrow = 1), shape = guide_legend(nrow = 1)) +
   theme(legend.box = "vertical") +
   labs(x = tr("Exponent gegen den Umsatz, 95-%-KI", "Exponent against revenue, 95 % CI"), y = NULL)

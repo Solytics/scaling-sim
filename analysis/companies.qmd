@@ -49,15 +49,16 @@ knitr::read_chunk(here::here("analysis/R/companies.R"))
 ```
 
 **Die Frage.** Organismen wachsen, hören auf zu wachsen und sterben. Städte wachsen weiter und
-verschwinden fast nie. Welchem von beiden gleichen Firmen? @daepp2015 verfolgten börsennotierte
-US-Firmen in Compustat-Daten von 1950 bis 2009. Sie fanden: Das Risiko einer Firma zu
+verschwinden fast nie. Welchem von beiden gleichen Firmen? @daepp2015 verfolgten US-Firmen in
+Compustat-Daten von 1950 bis 2009. Sie fanden: Das Risiko einer Firma zu
 verschwinden hängt nicht von ihrem Alter ab, und nach etwa `r daepp_half_life` Jahren ist die
 Hälfte aller Firmen fort.
 
-**Die Antwort.** In den Meldungen an die US-Börsenaufsicht SEC von `r y0` bis `r L`
-verschwinden Firmen ebenfalls mit gleichbleibender Rate. Ab ihrem vierten Jahresbericht hören
-jedes Jahr **`r pct(h_old$h, 0.1)`** der Firmen auf, Jahresberichte einzureichen, und diese Rate
-ändert sich mit dem Alter nicht. Die Halbwertszeit beträgt **`r est(half_life, 1)` Jahre**, kürzer
+**Die Antwort.** In den Meldungen an die US-Börsenaufsicht SEC von `r y0` bis `r L` hören
+neu hinzugekommene Firmen ab ihrem vierten Jahresbericht jedes Jahr zu
+**`r pct(h_old$h, 0.1)`** auf, Jahresberichte einzureichen. Zwischen Alter `r min_age` und
+`r max(age_hazard$age)` zeigt diese Rate keinen Trend; höhere Alter liegen außerhalb der Daten.
+Die Halbwertszeit beträgt **`r est(half_life, 1)` Jahre**, kürzer
 als bei Daepp. Große Firmen halten weniger Vermögen je Dollar Umsatz als kleine: Die
 Bilanzsumme wächst mit dem Umsatz mit dem Exponenten **`r est(ft("assets", sec_years[2]))`** im
 Jahr `r sec_years[2]`.
@@ -67,8 +68,8 @@ eingebaut hat. Dann die Daten, dann wie Bilanzsumme, Gewinn, Kosten und Eigenkap
 Umsatz wachsen, dann wie lange Firmen weiter melden. Am Ende, was „Tod“ in diesen Daten heißt
 und was sie nicht zeigen können. Jeder Exponent steht mit seinem 95-%-Konfidenzintervall (KI):
 dem Bereich, in dem der wahre Wert mit hoher Sicherheit liegt, wenn die Annahmen der Regression
-gelten. Daneben stehen der Modellwert $\tfrac34$ und 1, was „wächst genau mit dem Umsatz“
-heißt.
+gelten. Daneben steht 1, was „wächst genau mit dem Umsatz“ heißt. Das Firmenmodell sagt keinen
+Exponenten gegen den Umsatz voraus, daher ist 1 der einzige Maßstab.
 
 ## Das Modell {#model}
 
@@ -123,7 +124,7 @@ Firmen der drei Läufe sterben `r pct(run_dead$dead[1])`, `r pct(run_dead$dead[2
 ## Die Daten {#data}
 
 **Warum das wichtig ist.** Daepps Compustat-Daten kosten Geld. Die SEC veröffentlicht jeden
-Jahres- und Quartalsbericht börsennotierter US-Firmen kostenlos, als maschinenlesbare Zahlen.
+Jahres- und Quartalsbericht der Firmen, die bei ihr melden, kostenlos, als maschinenlesbare Zahlen.
 
 **Die Quelle.** Die *Financial Statement Data Sets* [@sec2025fsds] enthalten je Quartal eine
 Datei mit jeder Meldung und ihren Zahlen. Wir nutzen `r nrow(sec_src)` Quartale, `r y0`
@@ -132,16 +133,16 @@ die Daten ab `r y0` vollständig. Wir behalten nur Jahresberichte (Formular 10-K
 (CIK, die Firmennummer der SEC) und Geschäftsjahr nur den jüngsten. Berichtigungen (10-K/A)
 zählen nicht.
 
-**Keine Beschäftigtenzahlen.** `r num(sec$employees)` von `r num(nrow(sec$sub))`
-Jahresberichten nennen eine Zahl der Beschäftigten. Wie Erträge mit der Zahl der Beschäftigten
+**Keine Beschäftigtenzahlen.** Jahresberichte nennen die Zahl der Beschäftigten im Text, doch
+die Werte der FSDS enthalten keine maschinenlesbare Zahl: `r num(sec$employees)` von
+`r num(nrow(sec$sub))` Jahresberichten tragen eine. Wie Erträge mit der Zahl der Beschäftigten
 wachsen, können wir daher nicht prüfen. Der Umsatz steht für die Größe: der größte der drei
 Umsatz-Tags, die eine Firma meldet.
 
 **Die Werte.** Bilanzsumme, Jahresüberschuss, Betriebsergebnis, Kosten und Aufwendungen sowie
 Eigenkapital, in US-Dollar, für die ganze Firma (keine Segmente), zum Ende des Geschäftsjahres.
 Wir passen zwei Geschäftsjahre an: das früheste und das späteste mit mindestens
-`r num(min_firms)` Firmen über 1 Million Dollar Umsatz, `r sec_years[1]` und `r sec_years[2]`.
-Das früheste Jahr enthält nur die Berichte, die ab `r y0` eingereicht wurden.
+`r num(min_firms)` Firmen über 1 Million Dollar Umsatz, `r sec_years[1]` und `r sec_years[2]`. Gezählt wird ab `r y0`.
 
 **Was wegfällt.** Ein Wert $\le 0$ hat keinen Logarithmus. Der Jahresüberschuss ist negativ bei
 `r pct(loss_share$share[1])` der Firmen im Geschäftsjahr `r sec_years[1]` und bei
@@ -160,16 +161,15 @@ $$
 $$
 an, mit $R$ dem Umsatz. Zur Prüfung geben wir jeder SIC-Sparte (der ersten Ziffer des
 Branchencodes) ein eigenes Niveau, damit Branchen mit großen und kleinen Firmen den Exponenten
-nicht treiben. Das $\tfrac34$ des Modells ist nur ein grober Maßstab: Sein $m$ ist eine
-abstrakte Größe, und der Umsatz steht nur dafür.
+nicht treiben. Das Firmenmodell sagt keinen dieser Exponenten voraus;
+wir vergleichen jeden mit 1.
 
 **So lesen Sie die Abbildung.** Jede Zeile ist eine Größe, blau das frühere, schwarz das spätere
-Jahr. Punkte sind einfache Anpassungen, Kreuze Anpassungen mit SIC-Sparten. Gestrichelt ist
-$\tfrac34$, gepunktet 1.
+Jahr. Punkte sind einfache Anpassungen, Kreuze Anpassungen mit SIC-Sparten. Gepunktet ist 1.
 
 ```{r}
 #| label: exponents
-#| fig-cap: "Exponenten gegen den Umsatz mit 95-%-KI, zwei Geschäftsjahre, ohne und mit SIC-Sparten. Gestrichelt 3/4, gepunktet 1."
+#| fig-cap: "Exponenten gegen den Umsatz mit 95-%-KI, zwei Geschäftsjahre, ohne und mit SIC-Sparten. Gepunktet 1."
 #| fig-width: 6.4
 #| fig-height: 4.6
 ```
@@ -193,7 +193,7 @@ $\tfrac34$, gepunktet 1.
   `r est(ft("net_income", sec_years[2]))`. **Kosten und Aufwendungen:**
   `r est(ft("costs", sec_years[1]))` und `r est(ft("costs", sec_years[2]))`, von den
   `r num(ft("costs", sec_years[2])$n)` Firmen, die diesen Tag melden.
-- Kein Intervall enthält $\tfrac34$. Mit SIC-Sparten verschiebt sich kein Exponent um mehr als
+- Mit SIC-Sparten verschiebt sich kein Exponent um mehr als
   `r fmt(max(abs(fits$fe_slope - fits$slope)))`.
 
 ## Sterblichkeit {#mortality}
@@ -230,24 +230,34 @@ die `r num(nrow(incumbents))` Firmen, die schon `r y0` meldeten, nach Kalenderja
 **Was das bedeutet.**
 
 - **Die ersten Jahre:** `r pct(age_hazard$hazard[1])` der neuen Firmen hören nach ihrem ersten
-  10-K auf. Die Hälfte hat nach `r km_median` Jahren aufgehört.
-- **Ab Alter `r min_age`:** Jedes Alter hat eine Rate über `r pct(min_hazard)`. Zusammengefasst
+  10-K auf, Mantelgesellschaften eingeschlossen (siehe [Grenzen](#limits)). Die Hälfte hat nach `r km_median` Jahren aufgehört.
+- **Ab Alter `r min_age`:** Jedes Alter bis `r max(age_hazard$age)` hat eine Rate über `r pct(min_hazard)`. Zusammengefasst
   beträgt sie `r pct(h_old$h, 0.1)` (95-%-KI `r pct(h_old$lo, 0.1)` bis `r pct(h_old$hi, 0.1)`)
   aus `r num(h_old$at_risk)` Firmenjahren.
 - **Alter:** Eine logistische Regression des Aufhörens auf das Alter, ab Alter `r min_age`,
-  ergibt eine Steigung von `r est(age_fit, 3)` je Jahr. Das Intervall enthält 0: Die Rate ist
-  flach im Alter.
-- **Halbwertszeit:** $\ln 2 / h$ = `r est(half_life, 1)` Jahre. Das ist kürzer als die
-  `r daepp_half_life` Jahre bei @daepp2015; ihre Daten reichen bis 1950 zurück und zählen nur
-  börsennotierte Firmen.
+  ergibt eine Steigung von `r est(age_fit, 3)` je Jahr. Das Intervall enthält 0: Zwischen Alter `r min_age`
+  und `r max(age_hazard$age)` zeigt die Rate keinen Trend.
+- **Halbwertszeit:** $\ln 2 / {-\ln(1-h)}$ = `r est(half_life, 1)` Jahre. Das ist kürzer als die
+  `r daepp_half_life` Jahre bei @daepp2015. Ihre Compustat-Daten reichen bis 1950 zurück und
+  erfassen börsengehandelte Firmen; unsere erfassen alle Firmen, die bei der SEC 10-Ks
+  einreichen, Mantelgesellschaften eingeschlossen.
 - **Firmen von `r y0`:** Ihre Rate je Kalenderjahr geht von `r pct(min(early$hazard))`–`r pct(max(early$hazard))`
   in `r min(early$year)`–`r max(early$year)` auf `r pct(min(late$hazard))`–`r pct(max(late$hazard))`
   in `r min(late$year)`–`r max(late$year)` zurück. Eine logistische Steigung je Kalenderjahr von
   `r est(calendar_fit, 3)` liegt unter 0. Diese Firmen altern, während die Jahre vergehen; Alter
   und Kalender lassen sich hier nicht trennen.
 
-Wie im Modell mit $b = \tfrac34$ behalten Firmen bis ins hohe Alter ein Risiko deutlich über 0.
-Anders als im Modell mit $b = 1$ schwindet das Risiko nicht.
+**Neue gegen alte Firmen.** In denselben Jahren, `r min(late$year)`–`r max(late$year)`, hören
+neue Firmen ab Alter `r min_age` zu `r pct(h_entrants$h, 0.1)` auf (95-%-KI
+`r pct(h_entrants$lo, 0.1)` bis `r pct(h_entrants$hi, 0.1)`), die Firmen, die seit `r y0` melden,
+zu `r pct(h_incumbents$h, 0.1)` (`r pct(h_incumbents$lo, 0.1)` bis `r pct(h_incumbents$hi, 0.1)`).
+Die Differenz, `r fmt(100 * contrast$conf.int[[1]], 1)` bis
+`r fmt(100 * contrast$conf.int[[2]], 1)` Prozentpunkte, schließt 0 aus. Die alten Firmen sind älter, aber sie sind auch die Firmen, die schon bis
+`r y0` überlebt hatten; Alter, Kalenderzeit und Auslese lassen sich hier nicht trennen.
+
+**Gegen das Modell.** Die Zeit des Modells ist nicht in Jahren gemessen, und die Daten reichen
+höchstens bis Alter `r max(age_hazard$age)`. Dieses Fenster ist zu kurz, um ein Plateau mit
+bleibendem Risiko von einem langsamen Entkommen wie bei $b = 1$ zu unterscheiden.
 
 ## Grenzen {#limits}
 
@@ -255,6 +265,10 @@ Anders als im Modell mit $b = 1$ schwindet das Risiko nicht.
   einreicht. Das geschieht nach einem Scheitern, ebenso aber nach einer Fusion oder Übernahme,
   wenn eine Firma von der Börse geht oder wenn sie sich abmeldet, weil sie klein genug ist. Die
   Daten unterscheiden das nicht.
+- **Mantelgesellschaften.** `r pct(shell_share)` der neuen Firmen sind bei ihrem ersten 10-K
+  Mantelgesellschaften (SIC 6770, Shells und SPACs). Ohne sie beträgt die Rate im Alter
+  `r min(young)`–`r max(young)` `r and_list(pct(young_h(age_hazard_no_shell), 0.1))`, mit ihnen
+  `r and_list(pct(young_h(age_hazard), 0.1))`.
 - **Rand.** `r pct(edge_share)` der Todesfälle sind Firmen, deren letzter 10-K in `r L - 1`
   einging, dem Jahr vor `r L`. Eine Firma, die spät meldet, würde zu früh als tot gezählt.
 - **Lücken.** `r num(gap_ciks)` Firmen überspringen mindestens ein Jahr zwischen ihrem ersten und
@@ -271,18 +285,19 @@ Anders als im Modell mit $b = 1$ schwindet das Risiko nicht.
 ## Ergebnisse {#findings}
 
 - Das Modell ergibt mit $b = \tfrac34$ ein bleibendes Sterberisiko und mit $b = 1$ ein
-  schwindendes, weil das Plateau eingebaut ist.
+  schwindendes, weil das Plateau eingebaut ist. Das Altersfenster der Daten ist zu kurz, um das
+  zu prüfen.
 - SEC-Daten `r y0`–`r L`: Firmen, die neu hinzukommen, hören ab Alter `r min_age` mit
-  `r pct(h_old$h, 0.1)` je Jahr auf, 10-Ks einzureichen, flach im Alter (Steigung
-  `r est(age_fit, 3)`). Halbwertszeit `r est(half_life, 1)` Jahre, gegen etwa
+  `r pct(h_old$h, 0.1)` je Jahr auf, 10-Ks einzureichen, ohne Trend bis Alter
+  `r max(age_hazard$age)` (Steigung `r est(age_fit, 3)`). Halbwertszeit `r est(half_life, 1)` Jahre, gegen etwa
   `r daepp_half_life` bei @daepp2015.
 - Gegen den Umsatz wächst die Bilanzsumme mit `r est(ft("assets", sec_years[1]))` im Jahr
   `r sec_years[1]` und `r est(ft("assets", sec_years[2]))` im Jahr `r sec_years[2]`, das
   Eigenkapital mit `r est(ft("equity", sec_years[2]))` im Jahr `r sec_years[2]`, das Betriebsergebnis mit
   `r est(ft("op_income", sec_years[2]))` im Jahr `r sec_years[2]`.
-- Kein Exponent ist $\tfrac34$. Firmen zeigen Größenvorteile beim Kapital, nicht das
-  $\tfrac34$ des Organismus.
-- Diese Daten enthalten keine Beschäftigtenzahlen. Tod heißt in ihnen „hört auf zu melden“,
+- Bilanzsumme und Eigenkapital wachsen langsamer als der Umsatz: Firmen zeigen Größenvorteile
+  beim Kapital.
+- Diese Daten enthalten keine maschinenlesbaren Beschäftigtenzahlen. Tod heißt in ihnen „hört auf zu melden“,
   aus welchem Grund auch immer.
 
 *Reproduzieren:* `make data`, `make sim`, dann `make report`.

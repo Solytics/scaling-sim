@@ -49,14 +49,15 @@ knitr::read_chunk(here::here("analysis/R/companies.R"))
 ```
 
 **The question.** Organisms grow, stop growing and die. Cities keep growing and hardly ever
-vanish. Which of the two do companies resemble? @daepp2015 followed US listed firms in Compustat
+vanish. Which of the two do companies resemble? @daepp2015 followed US firms in Compustat
 data from 1950 to 2009. They found that a firm's risk of disappearing does not depend on its
 age, and that half of all firms are gone after about `r daepp_half_life` years.
 
 **The answer.** In the filings of the US Securities and Exchange Commission (SEC) from
-`r y0` to `r L`, firms disappear at a steady rate too. From their fourth annual report on, firms
-stop filing at **`r pct(h_old$h, 0.1)`** a year, and that rate does not change with
-age. The half-life is **`r est(half_life, 1)` years**, shorter than Daepp's. Large firms hold
+`r y0` to `r L`, firms that enter stop filing at **`r pct(h_old$h, 0.1)`** a year from their
+fourth annual report on. Between ages `r min_age` and `r max(age_hazard$age)` that rate shows no
+trend; older ages lie outside the data. The half-life is **`r est(half_life, 1)` years**, shorter
+than Daepp's. Large firms hold
 fewer assets per dollar of revenue than small ones: assets grow with revenue at an exponent of
 **`r est(ft("assets", sec_years[2]))`** in `r sec_years[2]`.
 
@@ -64,8 +65,9 @@ fewer assets per dollar of revenue than small ones: assets grow with revenue at 
 the data, then how assets, income, costs and equity grow with revenue, then how long firms keep
 filing. At the end, what "death" means in these data, and what they cannot show. Every exponent
 comes with its 95 % confidence interval (CI): the range in which the true value lies with high
-confidence, if the assumptions of the regression hold. Next to it stand the model's value
-$\tfrac34$ and 1, which means "grows exactly with revenue".
+confidence, if the assumptions of the regression hold. Next to it stands 1, which means "grows
+exactly with revenue". The firm model predicts no exponent against revenue, so 1 is the only
+yardstick.
 
 ## The model {#model}
 
@@ -118,7 +120,7 @@ firms in the three runs, `r pct(run_dead$dead[1])`, `r pct(run_dead$dead[2])` an
 ## The data {#data}
 
 **Why it matters.** Daepp's Compustat data cost money. The SEC publishes every annual and
-quarterly report of US listed firms for free, as machine-readable numbers.
+quarterly report of the firms that file with it for free, as machine-readable numbers.
 
 **The source.** The *Financial Statement Data Sets* [@sec2025fsds] hold one file per quarter
 with every filing and its numbers. We use `r nrow(sec_src)` quarters, `r y0` to `r L`. Small
@@ -126,15 +128,15 @@ firms have had to file machine-readable numbers only since mid-2011, so the data
 in `r y0`. We keep only annual reports (form 10-K), and per firm (CIK, the SEC's company number)
 and fiscal year only the latest one. Amendments (10-K/A) do not count.
 
-**No employee counts.** `r num(sec$employees)` of `r num(nrow(sec$sub))` annual reports tag a
-number of employees. So we cannot test how returns grow with the number of employees.
+**No employee counts.** Annual reports state the number of employees in their text, but the
+FSDS values hold no machine-readable count: `r num(sec$employees)` of `r num(nrow(sec$sub))`
+annual reports carry one. So we cannot test how returns grow with the number of employees.
 Revenue stands in for size: the largest of the three revenue tags a firm reports.
 
 **The values.** Assets, net income, operating income, costs and expenses, and stockholders'
 equity, in US dollars, for the whole firm (no segments), at the end of the fiscal year. We fit
 two fiscal years: the earliest and the latest with at least `r num(min_firms)` firms above
-$1 million in revenue, `r sec_years[1]` and `r sec_years[2]`. The earliest year holds only the
-reports filed from `r y0` on.
+$1 million in revenue, `r sec_years[1]` and `r sec_years[2]`, counted from `r y0` on.
 
 **What is dropped.** A value $\le 0$ has no logarithm. Net income is negative for
 `r pct(loss_share$share[1])` of firms in `r sec_years[1]` and for `r pct(loss_share$share[2])`
@@ -152,15 +154,15 @@ $$
 \log_{10} y_i = \beta \log_{10} R_i + c + \varepsilon_i ,
 $$
 with $R$ the revenue. As a check we add one level per SIC division (the industry code's first
-digit), so that industries with large and small firms do not drive the exponent. The model's
-$\tfrac34$ is a loose yardstick: its $m$ is an abstract size, and revenue only stands in for it.
+digit), so that industries with large and small firms do not drive the exponent. The firm model
+predicts none of these exponents; we compare each with 1.
 
 **How to read the figure.** Each row is a quantity, blue the earlier, black the later year. Dots
-are plain fits, crosses fits with SIC divisions. Dashed is $\tfrac34$, dotted 1.
+are plain fits, crosses fits with SIC divisions. Dotted is 1.
 
 ```{r}
 #| label: exponents
-#| fig-cap: "Exponents against revenue with 95 % CI, two fiscal years, without and with SIC divisions. Dashed 3/4, dotted 1."
+#| fig-cap: "Exponents against revenue with 95 % CI, two fiscal years, without and with SIC divisions. Dotted 1."
 #| fig-width: 6.4
 #| fig-height: 4.6
 ```
@@ -184,7 +186,7 @@ are plain fits, crosses fits with SIC divisions. Dashed is $\tfrac34$, dotted 1.
   `r est(ft("net_income", sec_years[2]))`. **Costs and expenses:**
   `r est(ft("costs", sec_years[1]))` and `r est(ft("costs", sec_years[2]))`, from the
   `r num(ft("costs", sec_years[2])$n)` firms that report this tag.
-- No interval contains $\tfrac34$. With SIC divisions no exponent moves by more than
+- With SIC divisions no exponent moves by more than
   `r fmt(max(abs(fits$fe_slope - fits$slope)))`.
 
 ## Mortality {#mortality}
@@ -221,29 +223,44 @@ that filed no further 10-K, with its 95 % CI. Right: the same for the
 **What this means.**
 
 - **The first years:** `r pct(age_hazard$hazard[1])` of new firms stop after their first
-  10-K. Half of them have stopped after `r km_median` years.
-- **From age `r min_age` on:** every age has a hazard above `r pct(min_hazard)`. Pooled it is
+  10-K, shell companies included (see [Limits](#limits)). Half of them have stopped after `r km_median` years.
+- **From age `r min_age` on:** every age up to `r max(age_hazard$age)` has a hazard above `r pct(min_hazard)`. Pooled it is
   `r pct(h_old$h, 0.1)` (95 % CI `r pct(h_old$lo, 0.1)` to `r pct(h_old$hi, 0.1)`) from
   `r num(h_old$at_risk)` firm-years.
 - **Age:** a logistic regression of stopping on age, from age `r min_age` on, gives a slope of
-  `r est(age_fit, 3)` per year. The interval contains 0: the hazard is flat in age.
-- **Half-life:** $\ln 2 / h$ = `r est(half_life, 1)` years. That is shorter than the
-  `r daepp_half_life` years of @daepp2015; their data reach back to 1950 and count only listed
-  firms.
+  `r est(age_fit, 3)` per year. The interval contains 0: between ages `r min_age` and
+  `r max(age_hazard$age)` the hazard shows no trend.
+- **Half-life:** $\ln 2 / {-\ln(1-h)}$ = `r est(half_life, 1)` years. That is shorter than the
+  `r daepp_half_life` years of @daepp2015. Their Compustat data reach back to 1950 and cover
+  publicly traded firms; ours cover all firms filing 10-Ks with the SEC, shell companies
+  included.
 - **Firms of `r y0`:** their hazard per calendar year moves from `r pct(min(early$hazard))`–`r pct(max(early$hazard))`
   in `r min(early$year)`–`r max(early$year)` to `r pct(min(late$hazard))`–`r pct(max(late$hazard))`
   in `r min(late$year)`–`r max(late$year)`. A logistic slope per calendar year of
   `r est(calendar_fit, 3)` lies below 0. These firms age as the years pass, so age and calendar
   cannot be told apart here.
 
-Like the model with $b = \tfrac34$, firms keep a risk well above 0 into old age. Unlike the
-model with $b = 1$, the risk does not fade.
+**Entrants against incumbents.** In the same years, `r min(late$year)`–`r max(late$year)`,
+entrants from age `r min_age` on stop at `r pct(h_entrants$h, 0.1)` (95 % CI
+`r pct(h_entrants$lo, 0.1)` to `r pct(h_entrants$hi, 0.1)`), the firms filing since `r y0` at
+`r pct(h_incumbents$h, 0.1)` (`r pct(h_incumbents$lo, 0.1)` to `r pct(h_incumbents$hi, 0.1)`). The
+difference, `r fmt(100 * contrast$conf.int[[1]], 1)` to `r fmt(100 * contrast$conf.int[[2]], 1)`
+percentage points, excludes 0. The incumbents are older, but they are also the firms that had already survived to
+`r y0`; age, calendar period and selection cannot be separated here.
+
+**Against the model.** The model's time is not measured in years, and the data cover at most
+`r max(age_hazard$age)` years of age. That window is too short to tell a plateau with a lasting
+risk from a slow escape as with $b = 1$.
 
 ## Limits {#limits}
 
 - **Death means stopped filing.** A firm leaves these data when it files no more 10-Ks. That
   happens after a failure, but just as well after a merger or takeover, when a firm goes private
   or when it deregisters because it is small enough. The data cannot tell these apart.
+- **Shell companies.** `r pct(shell_share)` of the entrants are blank-check companies (SIC 6770,
+  shells and SPACs) at their first 10-K. Without them, the hazard at ages
+  `r min(young)`–`r max(young)` is `r and_list(pct(young_h(age_hazard_no_shell), 0.1))`, against
+  `r and_list(pct(young_h(age_hazard), 0.1))` with them.
 - **Edge.** `r pct(edge_share)` of the deaths are firms whose last 10-K fell in `r L - 1`, the
   year before `r L`. A firm that files late would be counted dead too early.
 - **Gaps.** `r num(gap_ciks)` firms skip at least one year between their first and last 10-K.
@@ -260,17 +277,16 @@ model with $b = 1$, the risk does not fade.
 ## Findings {#findings}
 
 - The model gives a lasting risk of death with $b = \tfrac34$ and a fading one with $b = 1$,
-  because the plateau is built in.
+  because the plateau is built in. The data's age window is too short to test this.
 - SEC data `r y0`–`r L`: firms that enter stop filing 10-Ks at `r pct(h_old$h, 0.1)` a year
-  from age `r min_age` on, flat in age (slope `r est(age_fit, 3)`). Half-life
+  from age `r min_age` on, with no trend up to age `r max(age_hazard$age)` (slope `r est(age_fit, 3)`). Half-life
   `r est(half_life, 1)` years, against about `r daepp_half_life` in @daepp2015.
 - Against revenue, assets grow with `r est(ft("assets", sec_years[1]))` (`r sec_years[1]`) and
   `r est(ft("assets", sec_years[2]))` (`r sec_years[2]`), equity with
   `r est(ft("equity", sec_years[2]))` (`r sec_years[2]`), operating income with
   `r est(ft("op_income", sec_years[2]))` (`r sec_years[2]`).
-- No exponent is $\tfrac34$. Firms show economies of scale in capital, not the organism's
-  $\tfrac34$.
-- These data have no employee counts. Death in them means "stopped filing", whatever the
+- Assets and equity grow more slowly than revenue: firms show economies of scale in capital.
+- These data hold no machine-readable employee counts. Death in them means "stopped filing", whatever the
   reason.
 
 *Reproduce:* `make data`, `make sim`, then `make report`.
