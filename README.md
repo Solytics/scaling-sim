@@ -17,9 +17,9 @@ Plan 3: [docs/superpowers/plans/2026-12-18-companies.md](docs/superpowers/plans/
 | 1 | Organisms and the growth equation: simulation, data, two reports | built |
 | 2 | Cities: interaction model, OECD, German and US data, one report | built |
 | 3 | Companies: firm mortality model, SEC filings, one report | built |
-| 4 | Web app: static site (wasm core, prerendered pages, GitHub Pages), as in volume 1 | built; not yet published |
+| 4 | Web app: static site (wasm core, prerendered pages, GitHub Pages), as in volume 1 | live at https://scaling.solytics.de |
 
-The web app is built but not yet published: the GitHub repos and the DNS record are missing (see Web app). Findings live in the reports.
+The web app is live at https://scaling.solytics.de. Findings live in the reports.
 Reports opened outside the site show TeX source: they load MathJax from the site's `/mathjax`.
 
 ## Research questions
@@ -71,7 +71,7 @@ make web      # wasm, then ui/ tests, Vite build into web/, one prerendered page
 make up       # nginx on 127.0.0.1:8789 plus a Cloudflare quick tunnel; only from ~/repos/scaling-sim
 make url      # print the tunnel URL
 make down     # stop both
-make publish  # needs Jens's go, see Web app
+make publish  # copy web/ to the site repo; needs Jens's go
 ```
 
 CLI: `docker compose run --rm rust cargo run --release -- growth|cycles|wbe|city|firms --help`.
@@ -92,11 +92,11 @@ A static site for https://scaling.solytics.de, built like volume 1. Nothing runs
 - **Preview**: `make up` serves `web/` through nginx on 127.0.0.1:8789 and a Cloudflare quick tunnel; `make url` prints the address. The host is headless, so look at the tunnel URL, never at localhost.
 - **Publish**: `make publish` runs only on a clean `main` equal to `origin/main`. It empties `web/`, runs `make report web`, runs the strict check, copies `web/` to the site repo (`SITE_REPO`, default `git@github.com:solytics/scaling-sim-site.git`) and pushes as Jens's GitHub noreply identity. Only `web/` becomes public.
 
-Three outside steps are still open. Each needs Jens's go:
+Hosting (set up 2026-12-18):
 
-1. Create the GitHub repo for `scaling-sim` and push `main`.
-2. Create `solytics/scaling-sim-site` with GitHub Pages on `main` and the custom domain `scaling.solytics.de`, then add the DNS CNAME `scaling` → `solytics.github.io`.
-3. Run `make publish`. Afterwards add a header link to volume 2 in network-success-sim (a separate change there).
+- Code: `Solytics/scaling-sim` (public). Site: `Solytics/scaling-sim-site` (public), GitHub Pages on `main`, custom domain `scaling.solytics.de`, HTTPS enforced.
+- DNS: CNAME `scaling` → `solytics.github.io` at Namecheap, as volume 1's `network`.
+- Each `make publish` needs Jens's go. Volume 1's header links here.
 
 ## Data sources
 

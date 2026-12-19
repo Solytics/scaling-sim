@@ -12,7 +12,7 @@ Geoffrey West's scaling theory (organisms, cities, companies) as simulation plus
 - Findings come from headless runs + CSV + R. The web app is for watching, never for measuring.
 - Tests first. No commits without Jens's go.
 - Publish only via `make publish`. Only `web/` is public (it goes to the site repo); never push `data/`, `analysis/` or `docs/` there. Why: the site repo is world-readable and holds the raw data otherwise.
-- `make publish`, the GitHub repos, the site repo and DNS (`scaling.solytics.de`) need Jens's go each time. Why: these actions are public and hard to undo.
+- `make publish`, pushes, Pages settings and DNS (`scaling.solytics.de`) need Jens's go each time. Why: these actions are public and hard to undo.
 - Copy setup and conventions from network-success-sim (Makefile, Docker, webcore, ui, content tests, reports); read its CLAUDE.md quirks before copying.
 - Only open data. Record source, licence and download date for every dataset.
 
@@ -31,6 +31,7 @@ Geoffrey West's scaling theory (organisms, cities, companies) as simulation plus
 - A DBnomics page holds at most 1000 series, hence the two area files (`oecd_area1`, `oecd_area2`).
 - SEC answers 403 without a contact User-Agent. It lives in `~/.secrets/sec.env` as `SEC_USER_AGENT`. Jens writes that file himself: hooks block agents from writing to `~/.secrets`. Never read or print it, never put a contact address in the repo. `make data` stops with "SEC contact missing" if it is absent.
 - SEC FSDS: 56 quarter zips (about 5.5 GB). `make data` skips files whose sha256 matches. Only quarter zips are pinned. `companyfacts.zip` and the EDGAR full index are regenerated, so their hashes drift. `companies.R` caches the reduced data in `data/derived/sec.rds`, keyed on the 56 hashes and `cache_version`; bump the version when `read_quarter` changes.
+- GitHub Pages issued no HTTPS certificate for `scaling.solytics.de` for 30 min. Removing and re-adding the custom domain (Pages API `cname`) got it in 2 min.
 - The `wasm-bindgen-cli` version in `Dockerfile` must equal the `=` pin in `webcore/Cargo.toml`. A mismatch breaks the generated JS glue at load time.
 - Debian's binaryen 108 corrupts Rust 1.100 wasm; the image pins binaryen `version_133`. Bump both pins only together with a `make wasm` run.
 - `make up` runs only from `~/repos/scaling-sim` (guard in the Makefile). A worktree would serve its own `web/` and clash with the fixed ports and subnet. `make url` prints the tunnel URL.
